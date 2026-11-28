@@ -47,3 +47,27 @@ como lê a folha de introdução manual. Não é preciso copiar nada.
   completa o que já existe com o que lhe faltar (preço, descrição, imagem, fim,
   categoria). O registo da execução no Actions lista cada repetido em
   `repetido — <novo> = #<id> <existente>`.
+
+## 4. Sugestões do público (Google Form "Sugerir um evento")
+
+Quem usa a app carrega em **Sobre → Sugerir um evento** e preenche um Google Form.
+As respostas caem numa Google Sheet; **só entram na app as linhas em que escreves
+`sim` na coluna Publicar**. Assim nada é publicado sem passares os olhos.
+
+Perguntas do formulário (os nomes têm de ser exatamente estes):
+
+| Pergunta | Tipo | Obrigatória |
+|---|---|---|
+| Nome do evento | Resposta curta | sim |
+| Data de início | Data | sim |
+| Hora de início | Hora | não |
+| Data de fim | Data | não |
+| Local | Resposta curta | sim |
+| Categoria | Lista pendente: Música, Teatro, Exposições, Desporto, Académico, Família, Feiras, Cinema, Outros | sim |
+| Preço | Resposta curta (ex.: Gratuito, 8 €) | não |
+| Link do evento | Resposta curta | não |
+| Descrição | Parágrafo | não |
+| O teu email (opcional) | Resposta curta | não |
+
+Na folha de respostas, acrescenta à direita uma coluna com o título **Publicar**.
+A fonte `sugestoes` do `scraper/fontes.yaml` lê essa folha todas as manhãs.

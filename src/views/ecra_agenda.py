@@ -30,6 +30,7 @@ class EcraAgenda:
         self.periodo = "hoje"
         self.categoria: str | None = None
         self.texto = ""
+        self.so_gratis = False  # ideia 2 do Palcus
         self.limite = POR_PAGINA
 
         self.titulo = theme.titulo(cfg, "", 32)
@@ -121,6 +122,11 @@ class EcraAgenda:
         self.limite = POR_PAGINA
         self.atualizar(redesenhar=True)
 
+    def _alternar_gratis(self, e=None):
+        self.so_gratis = not self.so_gratis
+        self.limite = POR_PAGINA
+        self.atualizar(redesenhar=True)
+
     def _ver_mais(self, e=None):
         self.limite += POR_PAGINA
         self.atualizar(redesenhar=True)
@@ -133,6 +139,7 @@ class EcraAgenda:
             categoria=self.categoria,
             texto=self.texto,
             agora=self.app.agora(),
+            so_gratis=self.so_gratis,
         )
 
     def _desenhar_cabecalho(self):
@@ -155,6 +162,9 @@ class EcraAgenda:
                          on_click=self._abrir_calendario)
         ]
         self.linha_categorias.controls = [
+            theme.pilula(cfg, "Grátis", self.so_gratis, icone=ft.Icons.MONEY_OFF,
+                         on_click=self._alternar_gratis)
+        ] + [
             theme.pilula(cfg, rotulo, codigo == self.categoria,
                          icone=theme.icone_categoria(codigo),
                          on_click=lambda e, c=codigo: self._escolher_categoria(c))

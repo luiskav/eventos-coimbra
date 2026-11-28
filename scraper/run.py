@@ -123,7 +123,8 @@ def ler_fonte_folha(fonte: dict, ensaio: bool, cliente_http,
             raise fetch.ErroRecolha("A folha pediu login: partilha-a como "
                                     "'Qualquer pessoa com o link: Leitor'")
         texto = resposta.text
-    eventos, ignoradas = folha.ler_folha(texto, fonte.get("link_padrao") or "")
+    eventos, ignoradas = folha.ler_folha(texto, fonte.get("link_padrao") or "",
+                                         bool(fonte.get("exige_aprovacao")))
     for motivo in ignoradas:
         print(f"  ignorada — {motivo}")
     return extract.Resultado(eventos=eventos)

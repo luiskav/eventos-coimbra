@@ -4,6 +4,7 @@ Tudo aqui são funções puras: recebem dados, devolvem dados.
 Por isso são fáceis de testar com pytest (tests/test_agenda.py).
 """
 
+import re
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import quote, urlencode
@@ -92,8 +93,10 @@ def filtrar(
     texto: str = "",
     agora: datetime | None = None,
     entre: tuple[datetime, datetime] | None = None,
+    so_gratis: bool = False,
 ) -> list[Evento]:
-    """entre = (início, fim exclusivo) em hora local; tem prioridade sobre o período."""
+    """entre = (início, fim exclusivo) em hora local; tem prioridade sobre o período.
+    so_gratis = só os eventos de entrada livre (ideia 2 do Palcus)."""
     agora = agora or agora_local()
     resultado = eventos
     if periodo and not entre:
@@ -103,6 +106,8 @@ def filtrar(
         resultado = [e for e in resultado if decorre_em(e, inicio, fim)]
     if categoria:
         resultado = [e for e in resultado if e.categoria == categoria]
+    if so_gratis:
+        resultado = [e for e in resultado if e_gratis(e)]
     procura = normalizar(texto)
     if procura:
         resultado = [
@@ -219,3 +224,28 @@ def texto_partilha(evento: Evento, nome_app: str, url_site: str = "") -> str:
         f"{evento.titulo}\n{dia.capitalize()}, {formatar_hora(evento)} · {evento.local}\n"
         f"{link}\n\nVi no {nome_app}"
     )
+
+
+# ----- Ideias do Palcus: filtro "Grátis" e "Reportar um erro" -----
+_GRATIS = ("gratuit", "gratis", "entrada livre", "entrada gratuita", "acesso livre",
+           "free", "sem custo")
+
+
+def e_gratis(evento: Evento) -> bool:
+    """'Gratuito', 'Entrada livre', 'Grátis', '0 €'... (mas não '0–3 €')."""
+    preco = normalizar(evento.preco or "")
+    if not preco:
+        return False
+    if any(p in preco for p in _GRATIS):
+        return True
+    return re.fullmatch(r"0+([.,]0+)?\s*(€|eur|euros?)?", preco) is not None
+
+
+def url_reportar_erro(evento: Evento, contacto: str, url_site: str = "") -> str:
+    """mailto: com o evento já identificado, para corrigirmos depressa."""
+    link = f"{url_site.rstrip('/')}/evento/{evento.id}" if url_site else ""
+    corpo = (f"Olá! Encontrei um erro neste evento:\n\n{evento.titulo}\n{link}\n\n"
+             "O que está errado (data, hora, local, preço, outro)?\n\n")
+    return f"mailto:{contacto}?" + urlencode(
+        {"subject": f"Erro no evento #{evento.id} – {evento.titulo}", "body": corpo},
+        quote_via=quote)

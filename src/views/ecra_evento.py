@@ -70,6 +70,15 @@ def construir(app, evento: Evento) -> ft.View:
     ))
     conteudo.append(theme.secundario(cfg, "Confirma sempre data, hora e preço na fonte.", 12,
                                      italic=True))
+    if cfg.contacto:  # ideia 3 do Palcus: quem usa a app ajuda a corrigir os dados
+        conteudo.append(ft.Row([
+            ft.TextButton(
+                content=ft.Row([ft.Icon(ft.Icons.OUTLINED_FLAG, size=16, color=cfg.cor_texto_2),
+                                ft.Text("Reportar um erro", size=13, color=cfg.cor_texto_2)],
+                               spacing=6, tight=True),
+                url=agenda.url_reportar_erro(evento, cfg.contacto, cfg.url_site),
+            )
+        ]))
 
     return ft.View(
         route=f"/evento/{evento.id}",
