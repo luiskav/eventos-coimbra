@@ -133,3 +133,9 @@ def test_texto_partilha(evento):
     texto = agenda.texto_partilha(evento, "Eventos Coimbra")
     assert "Concerto" in texto and "Sábado, 21 de novembro, 21:30" in texto
     assert evento.url in texto and texto.endswith("Vi no Eventos Coimbra")
+
+
+
+def test_partilha_com_link_da_app(eventos):
+    texto = agenda.texto_partilha(eventos[0], "My Own City", "https://myowncity.net/")
+    assert "https://myowncity.net/evento/1" in texto and eventos[0].url not in texto

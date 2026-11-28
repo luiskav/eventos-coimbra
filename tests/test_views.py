@@ -4,7 +4,7 @@ Constroem os controlos com uma página falsa e verificam o que lá aparece.
 """
 
 import asyncio
-from datetime import datetime
+from datetime import UTC, datetime
 
 import flet as ft
 
@@ -21,6 +21,11 @@ class PaginaFalsa:
     def __init__(self):
         self.views, self.atualizacoes, self.tarefas = [], 0, []
         self.title = self.theme = self.on_view_pop = None
+        self.route, self.rotas = "/", []
+
+    async def push_route(self, rota):
+        self.route = rota
+        self.rotas.append(rota)
 
     def update(self):
         self.atualizacoes += 1
@@ -94,8 +99,9 @@ def test_abrir_e_fechar_evento(config, eventos):
     app.abrir_evento(eventos[0])
     assert len(pagina.views) == 2 and pagina.views[1].route == "/evento/1"
     assert "Concerto de Fado" in textos(pagina.views[1].controls[0])
+    assert pagina.route == "/evento/1"
     app._ao_voltar(None)
-    assert len(pagina.views) == 1
+    assert len(pagina.views) == 1 and pagina.route == "/"
 
 
 def test_detalhe_tem_links(config, eventos):
@@ -208,3 +214,61 @@ def test_sobre_partilha_e_paginas_legais(config):
             "Termos de utilização", "Sugerir um evento"} <= set(t)
     assert any("Versão 0.9.0 beta" in x for x in t)
     assert cfg.url_pagina("termos") == "https://exemplo.pt/app/termos.html"
+
+
+# ---------- endereços próprios (versão beta) ----------
+def test_cada_ecra_tem_endereco(config, eventos):
+    app, pagina = criar_app(config, eventos)
+
+    class E:
+        control = type("C", (), {"selected_index": 1})()
+
+    app._ao_mudar_separador(E())
+    assert pagina.route == "/favoritos" and pagina.views[0].route == "/favoritos"
+    app.abrir_evento(eventos[1])
+    assert pagina.rotas == ["/favoritos", "/evento/2"]
+
+
+def test_botao_voltar_do_browser(config, eventos):
+    app, pagina = criar_app(config, eventos)
+    app.abrir_evento(eventos[0])
+
+    class Rota:
+        route = "/"
+
+    app._ao_mudar_rota(Rota())  # o browser voltou para "/"
+    assert app.evento_aberto is None and len(pagina.views) == 1
+
+
+def test_link_partilhado_abre_o_evento(config, eventos):
+    pagina = PaginaFalsa()
+    pagina.route = "/evento/2"
+    dados = FonteDados(config, http_get=lambda url, cab: [])
+    dados.carregar = lambda agora_utc=None: eventos
+    app = AppTeste(pagina, config=config, dados=dados, armazenamento=ArmazenamentoFalso())
+    asyncio.run(app.iniciar())
+    assert app.evento_aberto is eventos[1] and pagina.views[1].route == "/evento/2"
+
+
+def test_link_de_evento_que_ja_nao_existe(config, eventos):
+    app, pagina = criar_app(config, eventos)
+    app.a_carregar = False
+    app.dados.evento = lambda evento_id: None
+    app.aplicar_rota("/evento/999")
+    assert app.evento_aberto is None and len(pagina.views) == 1
+
+
+def test_link_de_evento_que_ja_passou_continua_valido(config, eventos):
+    from dataclasses import replace
+
+    app, pagina = criar_app(config, eventos)
+    app.a_carregar = False
+    antigo = replace(eventos[0], id=500, inicio=datetime(2026, 10, 1, 20, 0, tzinfo=UTC),
+                     fim=None)
+    app.dados.evento = lambda evento_id: antigo if evento_id == 500 else None
+    app.aplicar_rota("/evento/500")
+    assert app.evento_aberto is antigo and pagina.views[1].route == "/evento/500"
+    assert "Este evento já aconteceu." in textos(pagina.views[1].controls[0])
+    # um evento ainda na agenda não tem a nota
+    app.abrir_evento(eventos[0])
+    assert "Este evento já aconteceu." not in textos(pagina.views[1].controls[0])

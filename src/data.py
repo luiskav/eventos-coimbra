@@ -111,6 +111,21 @@ class FonteDados:
                 continue  # ignora linhas estragadas em vez de rebentar a app
         return eventos
 
+    def evento(self, evento_id: int) -> Evento | None:
+        """Um evento pelo id, mesmo que já tenha passado (para links partilhados).
+
+        Devolve None se não existir, estiver oculto ou o Supabase não responder.
+        """
+        if not self.config.tem_supabase:
+            return None
+        consulta = urlencode([("select", CAMPOS), ("id", f"eq.{int(evento_id)}")])
+        try:
+            linhas = self.http_get(f"{self.config.supabase_url}/rest/v1/events?{consulta}",
+                                   self._cabecalhos())
+            return Evento.de_dict(linhas[0]) if linhas else None
+        except Exception:
+            return None
+
     def eventos_exemplo(self, agora_utc: datetime | None = None) -> list[Evento]:
         """Eventos fictícios com datas relativas a hoje (dias=0 é hoje)."""
         agora_utc = agora_utc or datetime.now(UTC)
