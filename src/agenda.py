@@ -199,10 +199,12 @@ def url_calendario(evento: Evento, cidade: str = "") -> str:
     return "https://calendar.google.com/calendar/render?" + urlencode(params)
 
 
-def texto_partilha(evento: Evento, nome_app: str) -> str:
+def texto_partilha(evento: Evento, nome_app: str, url_site: str = "") -> str:
+    """Com url_site, o link abre o evento na própria app (ex.: myowncity.net/evento/123)."""
     inicio = hora_local(evento.inicio)
     dia = f"{DIAS[inicio.weekday()]}, {inicio.day} de {MESES[inicio.month - 1]}"
+    link = f"{url_site.rstrip('/')}/evento/{evento.id}" if url_site else evento.url
     return (
         f"{evento.titulo}\n{dia.capitalize()}, {formatar_hora(evento)} · {evento.local}\n"
-        f"{evento.url}\n\nVi no {nome_app}"
+        f"{link}\n\nVi no {nome_app}"
     )

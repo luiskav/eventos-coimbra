@@ -50,6 +50,8 @@ def test_splash_main(tmp_path, capsys):
     destino.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     assert splash.main([str(destino)]) == 0
     assert "ec-splash" in destino.read_text(encoding="utf-8")
+    assert (tmp_path / "404.html").read_text(encoding="utf-8") == destino.read_text(
+        encoding="utf-8")  # links como /evento/123 abrem a app
 
 
 def test_paginas_legais(tmp_path):

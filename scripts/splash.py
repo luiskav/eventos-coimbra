@@ -154,6 +154,10 @@ def main(argv: list[str]) -> int:
 
     for f in gerar(caminho.parent):
         print(f"gerada: {f}")
+    # Endereços próprios (ex.: /evento/123): o GitHub Pages não conhece estes caminhos e
+    # mostra o 404.html; sendo uma cópia do index.html, a app abre no ecrã certo.
+    (caminho.parent / "404.html").write_text(novo, encoding="utf-8")
+    print(f"gerado: {caminho.parent / '404.html'}")
     cname = escrever_cname(caminho.parent)
     if cname:
         print(f"gerado: {cname}")

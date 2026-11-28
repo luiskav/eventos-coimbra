@@ -1,0 +1,15 @@
+cidade: Coimbra
+fontes:
+  - id: exemplo
+    nome: Sala Exemplo
+    url: ""
+    categoria: outro
+    seletor: "#agenda"
+    ativa: false
+
+  - id: manual
+    nome: Introdução manual (Google Sheet)
+    tipo: folha
+    url: ""
+    link_padrao: https://example.org/agenda/
+    ativa: false

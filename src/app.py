@@ -4,6 +4,13 @@
   (Agenda / Favoritos / Sobre).
 - O detalhe de um evento é uma segunda vista por cima; o botão Voltar do
   Android (ou a seta da barra) fecha-a através de page.on_view_pop.
+
+Cada ecrã tem o seu endereço (versão beta), definitivo e partilhável:
+  /             agenda
+  /favoritos    favoritos
+  /sobre        sobre
+  /evento/123   detalhe do evento 123 (o id do evento no Supabase)
+No site, o botão "voltar" do browser volta ao ecrã anterior em vez de sair.
 """
 
 import asyncio
@@ -21,6 +28,7 @@ from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre
 from views.ecra_agenda import EcraAgenda
 
 SEPARADORES = ["agenda", "favoritos", "sobre"]
+ROTAS = {"agenda": "/", "favoritos": "/favoritos", "sobre": "/sobre"}
 
 
 class App:
@@ -37,6 +45,7 @@ class App:
         self.eventos = []
         self.separador = 0
         self.evento_aberto = None
+        self.rota_pendente: str | None = None  # /evento/123 antes de os eventos chegarem
         self.ecra_agenda: EcraAgenda | None = None
 
     # ------------------------------------------------------------------
@@ -58,6 +67,8 @@ class App:
             supported_locales=[ft.Locale("pt", "PT")], current_locale=ft.Locale("pt", "PT"))
         self.page.bgcolor = cfg.cor_fundo
         self.page.on_view_pop = self._ao_voltar
+        self.page.on_route_change = self._ao_mudar_rota
+        rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
         self.page.views.append(ecra_arranque.construir(cfg))
         self.page.update()
@@ -68,7 +79,7 @@ class App:
             self.eventos = guardados
             self.dados.origem = "cache"
         self.ecra_agenda = EcraAgenda(self)
-        self.mostrar()  # agenda com os eventos guardados, ou com cartões cinzentos
+        self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
 
         await self.atualizar_da_rede(guardados)
 
@@ -86,7 +97,11 @@ class App:
                 await self.cache.guardar(eventos)
         self.a_carregar = False
         self.ecra_agenda.atualizar()
-        self.mostrar()
+        if self.rota_pendente:
+            rota, self.rota_pendente = self.rota_pendente, None
+            self.aplicar_rota(rota)
+        else:
+            self.mostrar()
 
     def agora(self) -> datetime:
         return agenda.agora_local()
@@ -105,7 +120,7 @@ class App:
 
         cfg = self.config
         return ft.View(
-            route="/",
+            route=ROTAS[nome],
             bgcolor=cfg.cor_fundo,
             controls=[ft.SafeArea(content=conteudo, expand=True)],
             navigation_bar=ft.NavigationBar(
@@ -139,20 +154,64 @@ class App:
     def redesenhar(self):
         self.page.update()
 
-    def _ao_mudar_separador(self, e):
-        self.separador = int(e.control.selected_index)
+    # ------------------------------------------------------------------
+    # Endereços (rotas)
+    # ------------------------------------------------------------------
+    def rota_atual(self) -> str:
+        if self.evento_aberto is not None:
+            return f"/evento/{self.evento_aberto.id}"
+        return ROTAS[SEPARADORES[self.separador]]
+
+    def aplicar_rota(self, rota: str):
+        """Mostra o ecrã de um endereço. Não muda o endereço (ver navegar)."""
+        partes = [p for p in (rota or "/").split("?")[0].strip("/").split("/") if p]
+        self.evento_aberto = None
+        if len(partes) == 2 and partes[0] == "evento" and partes[1].isdigit():
+            evento = next((e for e in self.eventos if e.id == int(partes[1])), None)
+            if evento is not None:
+                self.evento_aberto = evento
+            elif self.a_carregar:
+                self.rota_pendente = rota  # abre quando os eventos chegarem
+            else:
+                self._avisar("Este evento já não está na agenda.")
+                self._agendar(self._mudar_endereco, self.rota_atual())
+        elif partes and partes[0] in SEPARADORES:
+            self.separador = SEPARADORES.index(partes[0])
+        else:
+            self.separador = 0
         self.mostrar()
+
+    def navegar(self, rota: str):
+        """Mostra o ecrã e muda o endereço (no site, cria uma entrada no histórico)."""
+        self.aplicar_rota(rota)
+        self._agendar(self._mudar_endereco, self.rota_atual())
+
+    async def _mudar_endereco(self, rota: str):
+        if getattr(self.page, "route", None) != rota:
+            await self.page.push_route(rota)
+
+    def _ao_mudar_rota(self, e):
+        """Botões voltar/avançar do browser, ou um link aberto com a app já aberta."""
+        if e.route != self.rota_atual():
+            self.aplicar_rota(e.route)
+
+    def _ao_mudar_separador(self, e):
+        self.navegar(ROTAS[SEPARADORES[int(e.control.selected_index)]])
 
     def abrir_evento(self, evento):
-        self.evento_aberto = evento
-        self.mostrar()
+        self.navegar(f"/evento/{evento.id}")
 
     def fechar_evento(self):
-        self.evento_aberto = None
-        self.mostrar()
+        self.navegar(ROTAS[SEPARADORES[self.separador]])
 
     def _ao_voltar(self, e):
         self.fechar_evento()
+
+    def _avisar(self, texto: str):
+        try:
+            self.page.show_dialog(ft.SnackBar(ft.Text(texto)))
+        except Exception:
+            pass
 
     def recarregar(self):
         self.a_carregar = True
@@ -176,8 +235,8 @@ class App:
         self._agendar(self.partilhar, evento)
 
     async def partilhar(self, evento):
-        await self._partilhar_texto(agenda.texto_partilha(evento, self.config.nome),
-                                    evento.titulo)
+        texto = agenda.texto_partilha(evento, self.config.nome, self.config.url_site)
+        await self._partilhar_texto(texto, evento.titulo)
 
     def pedir_partilha_app(self):
         self._agendar(self.partilhar_app)
