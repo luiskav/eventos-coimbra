@@ -46,9 +46,11 @@ def construir(app) -> ft.Control:
     ]
 
     ligacoes: list[ft.Control] = []
-    if cfg.contacto:
+    if cfg.url_sugerir or cfg.contacto:  # formulário, se existir; senão, email
         ligacoes.append(_ligacao(cfg, ft.Icons.ADD_CIRCLE_OUTLINE, "Sugerir um evento",
-                                 f"mailto:{cfg.contacto}?subject=Sugestão de evento"))
+                                 cfg.url_sugerir
+                                 or f"mailto:{cfg.contacto}?subject=Sugestão de evento"))
+    if cfg.contacto:
         ligacoes.append(_ligacao(cfg, ft.Icons.MAIL_OUTLINE, "Contacto",
                                  f"mailto:{cfg.contacto}"))
     if cfg.url_site:

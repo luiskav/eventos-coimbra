@@ -38,6 +38,8 @@ PADRAO: dict = {
     "versao": "",
     "url_site": "",
     "frases_sobre": [],
+    # Ideia 1 do Palcus: link do Google Form "Sugerir um evento" (vazio = email)
+    "url_sugerir": "",
 }
 
 
@@ -65,6 +67,7 @@ class Config:
     versao: str = ""
     url_site: str = ""  # endereço público do site; as páginas legais ficam aqui
     frases_sobre: list[str] = field(default_factory=list)
+    url_sugerir: str = ""
     supabase_url: str = ""
     supabase_anon_key: str = ""
 

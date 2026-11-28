@@ -130,3 +130,15 @@ fontes:
     link_padrao: https://myowncity.net/
     categoria: outro
     ativa: true
+
+  # Sugestões do público: respostas do Google Form "Sugerir um evento" (ideia 1 do Palcus).
+  # Só entram as linhas com "sim" na coluna Publicar (escreves tu, depois de rever).
+  # Partilhada como "Qualquer pessoa com o link: Leitor". Ver docs/MANUAL.md.
+  - id: sugestoes
+    nome: Sugestões do público
+    tipo: folha
+    url: COLAR_AQUI_O_LINK_DA_FOLHA_DE_RESPOSTAS
+    link_padrao: https://myowncity.net/
+    categoria: outro
+    exige_aprovacao: true
+    ativa: false

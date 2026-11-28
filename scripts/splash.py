@@ -158,6 +158,14 @@ def main(argv: list[str]) -> int:
     # mostra o 404.html; sendo uma cópia do index.html, a app abre no ecrã certo.
     (caminho.parent / "404.html").write_text(novo, encoding="utf-8")
     print(f"gerado: {caminho.parent / '404.html'}")
+    # Ideia 4 do Palcus: agenda.html, evento/<id>.html, sitemap.xml, robots.txt e Open Graph
+    from seo import gerar as gerar_seo
+
+    try:
+        for f in gerar_seo(caminho.parent):
+            print(f"gerado: {f}")
+    except Exception as erro:  # nunca impede a publicação do site
+        print(f"seo: falhou ({erro}); o site publica-se sem as páginas extra")
     cname = escrever_cname(caminho.parent)
     if cname:
         print(f"gerado: {cname}")

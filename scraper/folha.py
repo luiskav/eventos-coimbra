@@ -11,6 +11,10 @@ Obrigatórios: Nome, Data início e Local. As outras colunas podem ficar vazias
 ou nem existir. Serve também a folha da tarefa agendada "Eventos Coimbra"
 (colunas ID, Fonte e Adicionado em são ignoradas).
 
+Folha de respostas do formulário "Sugerir um evento" (fonte com exige_aprovacao):
+só entram as linhas com "sim" na coluna Publicar, que tu preenches depois de rever.
+As colunas "Carimbo de data/hora" e "O teu email" são ignoradas.
+
 Data fim "N/A" (ou "permanente", "sem data") = evento sem data de fim: fica na app
 até ser ocultado, com "fim: N/A". Uma exposição com a Data fim vazia conta como N/A;
 os outros eventos com a Data fim vazia são de um só dia.
@@ -36,7 +40,13 @@ SINONIMOS = {
     "descricao": "descricao",
     "link": "url", "url": "url",
     "imagem": "imagem",
+    # nomes das perguntas do formulário "Sugerir um evento"
+    "nome do evento": "titulo", "data de inicio": "data", "hora de inicio": "hora",
+    "data de fim": "data_fim", "hora de fim": "hora_fim", "link do evento": "url",
+    "publicar": "publicar",
 }
+
+APROVADO = {"sim", "s", "x", "yes", "ok", "1", "publicar"}
 
 
 SEM_FIM = {"n a", "na", "permanente", "sem data", "sem fim"}
@@ -80,8 +90,12 @@ def _hora(valor: str) -> str | None:
     return f"{h:02d}:{mi:02d}" if h < 24 and mi < 60 else None
 
 
-def ler_folha(texto_csv: str, link_padrao: str = "") -> tuple[list[dict], list[str]]:
-    """Devolve (eventos no formato do Claude, linhas ignoradas com o motivo)."""
+def ler_folha(texto_csv: str, link_padrao: str = "",
+              exige_aprovacao: bool = False) -> tuple[list[dict], list[str]]:
+    """Devolve (eventos no formato do Claude, linhas ignoradas com o motivo).
+
+    exige_aprovacao: só lê as linhas com "sim" na coluna Publicar (sugestões do público).
+    """
     leitor = csv.reader(io.StringIO(texto_csv.lstrip("﻿")))
     linhas = list(leitor)
     if not linhas:
@@ -90,6 +104,8 @@ def ler_folha(texto_csv: str, link_padrao: str = "") -> tuple[list[dict], list[s
     for obrigatorio in ("titulo", "data", "local"):
         if obrigatorio not in colunas:
             return [], [f"falta a coluna obrigatória '{obrigatorio}' no cabeçalho"]
+    if exige_aprovacao and "publicar" not in colunas:
+        return [], ["falta a coluna 'Publicar' (nada foi lido, por segurança)"]
 
     eventos, ignoradas = [], []
     for numero, linha in enumerate(linhas[1:], start=2):
@@ -97,6 +113,8 @@ def ler_folha(texto_csv: str, link_padrao: str = "") -> tuple[list[dict], list[s
                    if c}
         if not any(celulas.values()):
             continue  # linha em branco
+        if exige_aprovacao and normalizar(celulas.get("publicar", "")) not in APROVADO:
+            continue  # sugestão ainda não aprovada
         data = _data_iso(celulas.get("data", ""))
         if not celulas.get("titulo") or not celulas.get("local") or not data:
             ignoradas.append(f"linha {numero}: falta nome, local ou data válida")
