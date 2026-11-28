@@ -26,6 +26,14 @@ def construir(app, evento: Evento) -> ft.View:
     dia = agenda.formatar_dia(agenda.hora_local(evento.inicio).date(), hoje)
 
     conteudo: list[ft.Control] = []
+    if agenda.ja_passou(evento, app.agora()):  # link antigo: o evento continua visível
+        conteudo.append(ft.Container(
+            ft.Row([ft.Icon(ft.Icons.HISTORY, size=18, color=cfg.cor_fundo),
+                    ft.Text("Este evento já aconteceu.", size=14, color=cfg.cor_fundo,
+                            font_family=cfg.fonte_destaque)], spacing=8),
+            bgcolor=cfg.cor_destaque, border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+        ))
     if evento.imagem:
         conteudo.append(ft.Container(
             ft.Image(src=evento.imagem, height=220, fit=ft.BoxFit.COVER,

@@ -65,3 +65,23 @@ def test_resposta_que_nao_e_lista(config):
     dados = FonteDados(config, http_get=ServidorFalso({"message": "erro"}))
     with pytest.raises(ErroDados):
         dados.eventos_supabase(AGORA)
+
+
+
+def test_evento_por_id(config):
+    pedidos = []
+
+    def http_get(url, cab):
+        pedidos.append(url)
+        if "id=eq.7" in url:
+            return [{"id": 7, "titulo": "Antigo", "inicio": "2026-10-01T20:00:00+00:00",
+                     "local": "Sala", "categoria": "musica", "url": "https://x"}]
+        return []
+
+    from dataclasses import replace
+
+    cfg = replace(config, supabase_url="https://p.supabase.co", supabase_anon_key="anon")
+    dados = FonteDados(cfg, http_get=http_get)
+    assert dados.evento(7).titulo == "Antigo"
+    assert dados.evento(8) is None
+    assert "inicio" not in pedidos[0].split("?")[1].split("&")[1]  # sem filtro de datas
