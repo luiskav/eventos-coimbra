@@ -69,11 +69,13 @@ def url_csv(url: str) -> str:
 
 
 def _data_iso(valor: str) -> str | None:
-    """'2026-12-05', '05/12/2026' ou '5-12-2026' -> '2026-12-05'."""
+    """'2026-12-05', '2026/12/05' (Google Forms), '05/12/2026' ou '5-12-2026'
+    -> '2026-12-05'."""
     valor = (valor or "").strip()
-    if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", valor):
-        a, m, d = valor.split("-")
-        return f"{int(a):04d}-{int(m):02d}-{int(d):02d}"
+    m = re.fullmatch(r"(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})", valor)
+    if m:
+        a, mes, d = m.groups()
+        return f"{int(a):04d}-{int(mes):02d}-{int(d):02d}"
     m = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", valor)
     if m:
         d, mes, a = m.groups()

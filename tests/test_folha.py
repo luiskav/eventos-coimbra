@@ -13,7 +13,8 @@ AGORA = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 
 @pytest.mark.parametrize("entrada, saida", [
     ("2026-12-05", "2026-12-05"), ("05/12/2026", "2026-12-05"), ("5-12-2026", "2026-12-05"),
-    ("5.12.2026", "2026-12-05"), ("amanhã", None), ("", None),
+    ("5.12.2026", "2026-12-05"), ("2026/12/05", "2026-12-05"), ("2026/1/5", "2026-01-05"),
+    ("amanhã", None), ("", None),
 ])
 def test_data_iso(entrada, saida):
     assert folha._data_iso(entrada) == saida
