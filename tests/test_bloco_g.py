@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from data import CacheEventos
 from scripts import splash
@@ -80,3 +81,13 @@ def test_paginas_legais(tmp_path):
 def test_cname_do_dominio_proprio(tmp_path):
     destino = splash.escrever_cname(tmp_path)
     assert destino is not None and destino.read_text(encoding="utf-8").strip() == "myowncity.net"
+
+
+def test_splash_copia_assets(tmp_path):
+    destino = tmp_path / "index.html"
+    destino.write_text((Path(__file__).parent / "fixtures" / "flet_index.html")
+                       .read_text(encoding="utf-8"), encoding="utf-8")
+    splash.main([str(destino)])
+    assert (tmp_path / "favicon.png").read_bytes() == (
+        splash.RAIZ / "src" / "assets" / "favicon.png").read_bytes()
+    assert (tmp_path / "icons" / "icon-192.png").exists()

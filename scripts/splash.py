@@ -166,10 +166,26 @@ def main(argv: list[str]) -> int:
             print(f"gerado: {f}")
     except Exception as erro:  # nunca impede a publicação do site
         print(f"seo: falhou ({erro}); o site publica-se sem as páginas extra")
+    # Ícones e imagens: o `--assets src/assets` do workflow é lido a partir da pasta
+    # src/ (procura src/src/assets) e não copia nada; o site ficava com o ícone do Flet.
+    for f in copiar_assets(caminho.parent):
+        print(f"copiado: {f}")
     cname = escrever_cname(caminho.parent)
     if cname:
         print(f"gerado: {cname}")
     return 0
+
+
+def copiar_assets(pasta: Path) -> list[Path]:
+    """Copia src/assets (favicon.png, icons/, marca.png...) para a pasta do site."""
+    import shutil
+
+    origem = RAIZ / "src" / "assets"
+    if not origem.is_dir():
+        return []
+    shutil.copytree(origem, pasta, dirs_exist_ok=True)
+    return [pasta / f.relative_to(origem) for f in sorted(origem.rglob("*")) if f.is_file()
+            and f.parent == origem]
 
 
 def escrever_cname(pasta: Path) -> Path | None:
