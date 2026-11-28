@@ -137,8 +137,8 @@ fontes:
   - id: sugestoes
     nome: Sugestões do público
     tipo: folha
-    url: COLAR_AQUI_O_LINK_DA_FOLHA_DE_RESPOSTAS
+    url: https://docs.google.com/spreadsheets/d/1-dPkkJVOFTL9zPNwTZKgjSPwGl9WgirrqZzkCT5EPkQ/edit#gid=371589618
     link_padrao: https://myowncity.net/
     categoria: outro
     exige_aprovacao: true
-    ativa: false
+    ativa: true
