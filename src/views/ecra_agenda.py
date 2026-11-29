@@ -28,6 +28,7 @@ class EcraAgenda:
         self.periodo = "hoje"
         self.categoria: str | None = None
         self.texto = ""
+        self.periodo_antes = "hoje"  # para onde voltar quando se apaga a pesquisa
         self.so_gratis = False  # ideia 2 do Palcus
         self.limite = POR_PAGINA
         self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
@@ -35,6 +36,7 @@ class EcraAgenda:
             self.periodo, self.categoria, self.texto = (anterior.periodo, anterior.categoria,
                                                         anterior.texto)
             self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
+            self.periodo_antes = anterior.periodo_antes
 
         self.titulo = theme.titulo(cfg, "", 32)
         self.subtitulo = theme.secundario(cfg, "", 14)
@@ -93,7 +95,18 @@ class EcraAgenda:
 
     # ----- eventos da interface -----
     def _ao_pesquisar(self, e):
-        self.texto = e.control.value or ""
+        self.pesquisar(e.control.value or "")
+
+    def pesquisar(self, texto: str):
+        """A pesquisa procura em toda a agenda (de hoje em diante), por ordem cronológica.
+        Se depois se escolher um período, a pesquisa fica limitada a esse período.
+        Ao apagar o texto, volta-se ao período que estava antes."""
+        texto = texto.strip()
+        if texto and not self.texto.strip() and self.periodo != "tudo":
+            self.periodo_antes, self.periodo = self.periodo, "tudo"
+        elif not texto and self.periodo == "tudo":
+            self.periodo = self.periodo_antes or "hoje"
+        self.texto = texto
         self.limite = POR_PAGINA
         self.atualizar(redesenhar=True)
 
@@ -155,6 +168,8 @@ class EcraAgenda:
         agora = self.app.agora()
         if self.periodo == "datas" and self.datas:
             self.titulo.value = agenda.formatar_intervalo(*self.datas)
+        elif self.periodo == "tudo":
+            self.titulo.value = t("titulo_pesquisa", texto=self.texto)
         else:
             self.titulo.value = t(f"titulo_{self.periodo}", cidade=cfg.cidade)
         self.subtitulo.value = agenda.formatar_intervalo(agora.date(), agora.date())

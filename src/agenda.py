@@ -75,6 +75,8 @@ def intervalo(periodo: str, agora: datetime) -> tuple[datetime, datetime]:
         return inicio, sexta + timedelta(days=3)
     if periodo == "30_dias":
         return hoje, hoje + timedelta(days=30)
+    if periodo == "tudo":  # pesquisa: tudo o que ainda não acabou, sem limite de datas
+        return hoje, hoje + timedelta(days=3650)
     raise ValueError(f"Período desconhecido: {periodo}")
 
 
@@ -115,12 +117,13 @@ def filtrar(
         resultado = [e for e in resultado if e.categoria == categoria]
     if so_gratis:
         resultado = [e for e in resultado if e_gratis(e)]
-    procura = normalizar(texto)
-    if procura:
+    palavras = normalizar(texto).split()
+    if palavras:  # todas as palavras têm de aparecer, em qualquer campo e ordem
         resultado = [
             e
             for e in resultado
-            if procura in normalizar(f"{e.titulo} {e.local} {e.descricao or ''}")
+            if all(p in normalizar(f"{e.titulo} {e.local} {e.descricao or ''} {e.categoria}")
+                   for p in palavras)
         ]
     return sorted(resultado, key=lambda e: e.inicio)
 
