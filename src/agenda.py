@@ -128,7 +128,46 @@ def agrupar_por_dia(eventos: list[Evento],
         if desde and dia < desde:
             dia = desde
         grupos.setdefault(dia, []).append(ev)
-    return sorted(grupos.items())
+    return [(dia, sorted(lista, key=lambda e: _ordem_no_dia(e, dia)))
+            for dia, lista in sorted(grupos.items())]
+
+
+def _ordem_no_dia(evento: Evento, dia: date) -> tuple:
+    """Primeiro o que começa nesse dia (por hora); depois o que já estava a decorrer
+    (exposições, feiras), a acabar mais cedo primeiro; as permanentes no fim."""
+    inicio = hora_local(evento.inicio)
+    if inicio.date() >= dia:
+        return (0, inicio.time(), evento.titulo)
+    if evento.permanente or not evento.fim:
+        return (2, inicio.time(), evento.titulo)
+    return (1, hora_local(evento.fim), evento.titulo)
+
+
+def a_decorrer(evento: Evento, hoje: date) -> bool:
+    """Começou antes de hoje e ainda não acabou (exposição, feira, festival...)."""
+    return hora_local(evento.inicio).date() < hoje and (
+        evento.permanente or (evento.fim is not None and hora_local(evento.fim).date() >= hoje))
+
+
+def _data_curta(dia: date, hoje: date) -> str:
+    texto = f"{dia.day} de {MESES[dia.month - 1]}"
+    return texto if dia.year == hoje.year else f"{texto} de {dia.year}"
+
+
+def quando(evento: Evento, hoje: date) -> str:
+    """Linha da data no detalhe. Ex.: 'Sábado, 6 de dezembro, 21:30',
+    'A decorrer até 31 de dezembro', 'De 5 a 8 de dezembro'."""
+    inicio = hora_local(evento.inicio)
+    if evento.permanente:
+        return "Em exposição permanente" if a_decorrer(evento, hoje) else (
+            f"A partir de {_data_curta(inicio.date(), hoje)}")
+    fim = hora_local(evento.fim) if evento.fim else None
+    if fim and fim.date() > inicio.date():
+        if inicio.date() < hoje:
+            return f"A decorrer até {_data_curta(fim.date(), hoje)}"
+        texto = formatar_intervalo(inicio.date(), fim.date())
+        return texto + (f", {inicio:%H:%M}" if (inicio.hour, inicio.minute) != (0, 0) else "")
+    return f"{formatar_dia(inicio.date(), hoje)}, {formatar_hora(evento)}"
 
 
 # ---------------------------------------------------------------------------
@@ -170,12 +209,19 @@ def formatar_hora(evento: Evento) -> str:
         return f"{texto} · fim: N/A"
     if evento.fim:
         fim = hora_local(evento.fim)
-        texto += f"–{fim:%H:%M}" if fim.date() == inicio.date() else f" até {fim.day}/{fim.month}"
+        if fim.date() == inicio.date():
+            texto += f"–{fim:%H:%M}"
+        elif (inicio.hour, inicio.minute) == (0, 0):  # vários dias sem hora: só o fim
+            texto = f"até {fim.day}/{fim.month}"
+        else:
+            texto += f" até {fim.day}/{fim.month}"
     return texto
 
 
 def resumo(evento: Evento, hoje: date) -> str:
     """Ex.: 'Amanhã · 21:30 · Sala Exemplo'."""
+    if a_decorrer(evento, hoje):
+        return f"A decorrer · {formatar_hora(evento)} · {evento.local}"
     dia = formatar_dia(hora_local(evento.inicio).date(), hoje)
     return f"{dia} · {formatar_hora(evento)} · {evento.local}"
 

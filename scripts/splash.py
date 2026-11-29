@@ -34,6 +34,7 @@ def _cores() -> dict:
         "texto_2": cfg.get("cor_texto_2", "#8E8E93"),
         "destaque": cfg.get("cor_destaque", "#F9C441"),
         "nome": cfg.get("nome", "Eventos"),
+        "frases": [f for f in cfg.get("frases_sobre", []) if f],
     }
 
 
@@ -51,7 +52,9 @@ def estilo(c: dict) -> str:
   #ec-splash .ec-nome {{ color: {c['texto']}; font-size: 17px; font-weight: 600;
     letter-spacing: -.2px; text-align: center; }}
   #ec-splash .ec-frase {{ color: {c['texto_2']}; font-size: 13px; margin-top: 6px;
-    text-align: center; }}
+    text-align: center; max-width: 300px; padding: 0 16px; min-height: 36px;
+    transition: opacity .3s ease; }}
+  #ec-splash .ec-frase.ec-troca {{ opacity: 0; }}
   @keyframes ec-roda {{ to {{ transform: rotate(360deg); }} }}
   @keyframes ec-pulsa {{ 0%, 100% {{ opacity: .55; }} 50% {{ opacity: 1; }} }}
   @keyframes ec-ponto {{ 0%, 80%, 100% {{ opacity: .2; }} 40% {{ opacity: 1; }} }}
@@ -86,10 +89,25 @@ def ecra(c: dict) -> str:
   </svg>
   <div>
     <div class="ec-nome">{c['nome']}</div>
-    <div class="ec-frase">A preparar a agenda<span class="ec-p">.</span><span
+    <div class="ec-frase" id="ec-frase">A preparar a agenda<span class="ec-p">.</span><span
       class="ec-p">.</span><span class="ec-p">.</span></div>
   </div>
-</div>"""
+</div>
+<script>
+// Frases do Sobre a rodar enquanto a app carrega (mudam no config.json: frases_sobre)
+(function () {{
+  var frases = {json.dumps(c.get("frases", []), ensure_ascii=False).replace("</", "<\\/")};
+  var e = document.getElementById("ec-frase"), i = 0;
+  if (!e || !frases.length) return;
+  setInterval(function () {{
+    e.classList.add("ec-troca");
+    setTimeout(function () {{
+      e.textContent = frases[i % frases.length]; i++;
+      e.classList.remove("ec-troca");
+    }}, 300);
+  }}, 2400);
+}})();
+</script>"""
 
 
 SCRIPT = f"""<script>

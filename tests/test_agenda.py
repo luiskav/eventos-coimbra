@@ -139,3 +139,31 @@ def test_texto_partilha(evento):
 def test_partilha_com_link_da_app(eventos):
     texto = agenda.texto_partilha(eventos[0], "My Own City", "https://myowncity.net/")
     assert "https://myowncity.net/evento/1" in texto and eventos[0].url not in texto
+
+
+# ----- eventos longos (exposições) não passam à frente dos do dia -----
+def test_a_decorrer_vai_para_o_fim_do_dia():
+    hoje = date(2026, 11, 29)
+    colecao = fazer_evento(id=1, titulo="Coleção", inicio=datetime(2001, 6, 15, 23, 0, tzinfo=UTC),
+                           fim=datetime(2026, 12, 31, 23, 59, tzinfo=UTC))
+    feira = fazer_evento(id=2, titulo="Feira", inicio=datetime(2026, 11, 20, 10, 0, tzinfo=UTC),
+                         fim=datetime(2026, 12, 2, 19, 0, tzinfo=UTC))
+    concerto = fazer_evento(id=3, titulo="Concerto",
+                            inicio=datetime(2026, 11, 29, 21, 30, tzinfo=UTC))
+    manha = fazer_evento(id=4, titulo="Manhã", inicio=datetime(2026, 11, 29, 10, 0, tzinfo=UTC))
+    grupos = agenda.agrupar_por_dia([colecao, feira, concerto, manha], hoje)
+    assert [e.id for e in grupos[0][1]] == [4, 3, 2, 1]
+
+
+def test_quando_e_formatar_hora_de_eventos_longos():
+    hoje = date(2026, 11, 29)
+    colecao = fazer_evento(inicio=datetime(2001, 6, 15, 23, 0, tzinfo=UTC),
+                           fim=datetime(2026, 12, 31, 23, 59, tzinfo=UTC))
+    assert agenda.quando(colecao, hoje) == "A decorrer até 31 de dezembro"
+    assert agenda.resumo(colecao, hoje).startswith("A decorrer · ")
+    festival = fazer_evento(inicio=datetime(2026, 12, 5, 0, 0, tzinfo=UTC),
+                            fim=datetime(2026, 12, 8, 23, 0, tzinfo=UTC))
+    assert agenda.quando(festival, hoje) == "De 5 a 8 de dezembro"
+    assert agenda.formatar_hora(festival) == "até 8/12"
+    concerto = fazer_evento(inicio=datetime(2026, 11, 30, 21, 30, tzinfo=UTC))
+    assert agenda.quando(concerto, hoje) == "Amanhã, 21:30"
