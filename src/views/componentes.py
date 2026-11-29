@@ -1,6 +1,6 @@
 """Peças de interface reutilizadas por vários ecrãs (Fase 3, tarefa 3.6; bloco G, 26 e 28)."""
 
-from datetime import date
+from datetime import date, datetime
 
 import flet as ft
 
@@ -17,15 +17,21 @@ def cabecalho_dia(app, dia: date, hoje: date) -> ft.Control:
     )
 
 
-def _data_em_bloco(app, evento: Evento) -> ft.Control:
-    """Quadrado com o dia em grande e o mês por baixo (ex.: 21 / NOV)."""
+def _data_em_bloco(app, evento: Evento, hoje: date | None = None) -> ft.Control:
+    """Quadrado com o dia em grande e o mês por baixo (ex.: 21 / NOV).
+    O que já está a decorrer mostra o último dia (ex.: 31 / ATÉ DEZ)."""
     cfg = app.config
     local = agenda.hora_local(evento.inicio)
+    prefixo = ""
+    if hoje and agenda.a_decorrer(evento, hoje) and evento.fim and not evento.permanente:
+        local, prefixo = agenda.hora_local(evento.fim), "ATÉ "
+    elif hoje and agenda.a_decorrer(evento, hoje):
+        local = datetime.combine(hoje, local.time())
     return ft.Container(
         content=ft.Column(
             [ft.Text(str(local.day), size=22, font_family=cfg.fonte_titulos,
                      color=cfg.cor_texto),
-             ft.Text(agenda.MESES[local.month - 1][:3].upper(), size=11,
+             ft.Text(prefixo + agenda.MESES[local.month - 1][:3].upper(), size=11,
                      font_family=cfg.fonte_destaque, color=cfg.cor_destaque)],
             spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             alignment=ft.MainAxisAlignment.CENTER,
@@ -43,7 +49,7 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
 
     corpo = ft.Row(
         [
-            _data_em_bloco(app, evento),
+            _data_em_bloco(app, evento, hoje),
             ft.Column(
                 [
                     theme.etiqueta_categoria(cfg, evento.categoria),

@@ -23,7 +23,6 @@ def construir(app, evento: Evento) -> ft.View:
     cfg = app.config
     hoje = app.agora().date()
     favorito = app.favoritos.contem(evento.id)  # FASE 4
-    dia = agenda.formatar_dia(agenda.hora_local(evento.inicio).date(), hoje)
 
     conteudo: list[ft.Control] = []
     if agenda.ja_passou(evento, app.agora()):  # link antigo: o evento continua visível
@@ -43,7 +42,7 @@ def construir(app, evento: Evento) -> ft.View:
     conteudo += [
         theme.etiqueta_categoria(cfg, evento.categoria),
         theme.titulo(cfg, evento.titulo, 28, selectable=True),
-        _linha(app, ft.Icons.CALENDAR_TODAY, f"{dia}, {agenda.formatar_hora(evento)}"),
+        _linha(app, ft.Icons.CALENDAR_TODAY, agenda.quando(evento, hoje)),
         _linha(app, ft.Icons.PLACE, evento.local),
     ]
     if evento.preco:
