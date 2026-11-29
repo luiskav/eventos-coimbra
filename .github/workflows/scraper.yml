@@ -11,6 +11,8 @@ on:
         default: ""
 concurrency:
   group: scraper
+permissions:
+  contents: read
 jobs:
   recolher:
     runs-on: ubuntu-latest
