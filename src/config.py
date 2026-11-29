@@ -25,6 +25,7 @@ PADRAO: dict = {
     "cores_categorias": {},
     "logotipo": "",
     "contacto": "",
+    "marca": "",  # nome comercial (ex.: Cidral Solutions); vazio = não aparece
     "texto_sobre": "",
     # FASE G: tema escuro e letras (ver docs/DESIGN.md)
     "cor_fundo": "#0A0A0A",
@@ -61,6 +62,7 @@ class Config:
     cores_categorias: dict[str, str] = field(default_factory=dict)
     logotipo: str = ""
     contacto: str = ""
+    marca: str = ""
     texto_sobre: str = ""
     cor_fundo: str = "#0A0A0A"
     cor_superficie: str = "#161618"

@@ -73,11 +73,23 @@ def markdown_simples(md: str) -> str:
     return "\n".join(partes)
 
 
-def _valores(cfg: dict) -> dict:
+_MARCA_DE = {"pt": "{marca}, marca de {empresa}", "en": "{marca}, a brand of {empresa}"}
+
+
+def _responsavel(cfg: dict, lingua: str = "pt") -> str:
+    """Quem responde pelo site: a marca comercial e, sempre, o nome legal da empresa."""
+    empresa = cfg.get("responsavel") or cfg.get("nome", "")
+    marca = cfg.get("marca", "")
+    if not marca or marca == empresa:
+        return empresa
+    return _MARCA_DE.get(lingua, _MARCA_DE["pt"]).format(marca=marca, empresa=empresa)
+
+
+def _valores(cfg: dict, lingua: str = "pt") -> dict:
     return {
         "nome": cfg.get("nome", ""),
         "cidade": cfg.get("cidade", ""),
-        "responsavel": cfg.get("responsavel") or cfg.get("nome", ""),
+        "responsavel": _responsavel(cfg, lingua),
         "contacto": cfg.get("contacto", ""),
         "data": cfg.get("data_textos_legais") or date.today().isoformat(),
     }
@@ -85,9 +97,9 @@ def _valores(cfg: dict) -> dict:
 
 def pagina(nome: str, cfg: dict) -> str:
     md = (RAIZ / "docs" / f"{nome}.md").read_text(encoding="utf-8")
-    corpo = markdown_simples(md.format(**_valores(cfg)))
-    titulo = f"{PAGINAS[nome]} — {cfg.get('nome', '')}"
     lingua, outra, texto_outra = LINGUAS[nome]
+    corpo = markdown_simples(md.format(**_valores(cfg, lingua[:2])))
+    titulo = f"{PAGINAS[nome]} — {cfg.get('nome', '')}"
     fundo = cfg.get("cor_fundo", "#0A0A0A")
     return f"""<!DOCTYPE html>
 <html lang="{lingua}"><head><meta charset="utf-8">

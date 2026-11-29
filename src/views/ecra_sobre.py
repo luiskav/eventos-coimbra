@@ -72,6 +72,9 @@ def construir(app) -> ft.Control:
         theme.secundario(cfg, t("aviso_fonte"), 12,
                          italic=True, text_align=ft.TextAlign.CENTER),
     ]
+    if cfg.marca:
+        itens.append(theme.secundario(cfg, t("projeto_de", marca=cfg.marca), 12,
+                                      text_align=ft.TextAlign.CENTER))
     return ft.Container(
         ft.Column(itens, spacing=16, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                   scroll=ft.ScrollMode.AUTO),
