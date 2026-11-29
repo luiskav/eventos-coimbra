@@ -1,5 +1,6 @@
-anthropic
-httpx
-beautifulsoup4
-pydantic>=2
-pyyaml
+# Versões fixas: atualizar de propósito, depois de correr os testes
+anthropic==2.8.0
+httpx==0.28.1
+beautifulsoup4==4.15.0
+pydantic==2.13.5
+pyyaml==6.0.3
