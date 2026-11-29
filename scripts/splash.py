@@ -113,13 +113,16 @@ def ecra(c: dict) -> str:
     if (frasesEn.length) frases = frasesEn;
   }}
   if (!frases.length) return;
+  // A 1.a frase aparece logo (sem esperar) e cada frase fica 5 s, tempo para ler.
+  e.textContent = frases[0]; i = 1;
+  if (frases.length < 2) return;
   setInterval(function () {{
     e.classList.add("ec-troca");
     setTimeout(function () {{
       e.textContent = frases[i % frases.length]; i++;
       e.classList.remove("ec-troca");
     }}, 300);
-  }}, 2400);
+  }}, 5000);
 }})();
 </script>"""
 
