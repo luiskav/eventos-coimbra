@@ -15,6 +15,7 @@ para nunca impedir a publicação do site.
 """
 
 import base64
+import html
 import json
 import sys
 from pathlib import Path
@@ -54,27 +55,26 @@ def estilo(c: dict) -> str:
     letter-spacing: -.2px; text-align: center; }}
   #ec-splash .ec-frase {{ color: {c['texto_2']}; font-size: 13px; margin-top: 6px;
     text-align: center; max-width: 300px; padding: 0 16px; min-height: 36px;
-    transition: opacity .3s ease; }}
-  #ec-splash .ec-frase.ec-troca {{ opacity: 0; }}
+    }}
   @keyframes ec-roda {{ to {{ transform: rotate(360deg); }} }}
   @keyframes ec-pulsa {{ 0%, 100% {{ opacity: .55; }} 50% {{ opacity: 1; }} }}
-  @keyframes ec-ponto {{ 0%, 80%, 100% {{ opacity: .2; }} 40% {{ opacity: 1; }} }}
   @keyframes ec-salta {{ 0%, 100% {{ transform: translateY(0); }}
     45% {{ transform: translateY(-7px); }} 60% {{ transform: translateY(0); }}
     70% {{ transform: translateY(-2px); }} }}
   #ec-splash .ec-anel {{ transform-origin: 60px 60px; animation: ec-roda 1.1s linear infinite; }}
   #ec-splash .ec-ponto {{ animation: ec-salta 1.1s ease-in-out infinite; }}
-  #ec-splash .ec-p {{ animation: ec-ponto 1.4s infinite; }}
-  #ec-splash .ec-p:nth-child(2) {{ animation-delay: .2s; }}
-  #ec-splash .ec-p:nth-child(3) {{ animation-delay: .4s; }}
   @media (prefers-reduced-motion: reduce) {{
-    #ec-splash .ec-anel, #ec-splash .ec-ponto, #ec-splash .ec-p {{ animation: none; }}
+    #ec-splash .ec-anel, #ec-splash .ec-ponto {{ animation: none; }}
   }}
 </style>"""
 
 
 # Logótipo "m" (sem o ponto, que é desenhado à parte para saltitar), embutido em base64
 MARCA = base64.b64encode((Path(__file__).parent / "marca_splash.png").read_bytes()).decode()
+
+
+def _primeira(frases) -> str:
+    return next((f for f in frases or [] if f), "")
 
 
 def ecra(c: dict) -> str:
@@ -90,39 +90,22 @@ def ecra(c: dict) -> str:
   </svg>
   <div>
     <div class="ec-nome">{c['nome']}</div>
-    <div class="ec-frase" id="ec-frase">A preparar a agenda<span class="ec-p">.</span><span
-      class="ec-p">.</span><span class="ec-p">.</span></div>
+    <div class="ec-frase" id="ec-frase">{html.escape(_primeira(c.get("frases")))}</div>
   </div>
 </div>
 <script>
-// Frases do Sobre a rodar enquanto a app carrega (config.json: frases_sobre e
-// frases_sobre_en). A língua é a escolhida na app (guardada no browser) ou,
-// na primeira visita, a do browser.
+// Uma só frase enquanto a app carrega: a 1.a de frases_sobre (ou de frases_sobre_en,
+// se a língua for inglês: a escolhida na app, guardada no browser, ou a do browser).
 (function () {{
-  var frases = {json.dumps(c.get("frases", []), ensure_ascii=False).replace("</", "<\\/")};
-  var frasesEn = {json.dumps(c.get("frases_en", []), ensure_ascii=False).replace("</", "<\\/")};
-  var e = document.getElementById("ec-frase"), i = 0;
-  if (!e) return;
+  var en = {json.dumps(_primeira(c.get("frases_en")), ensure_ascii=False).replace("</", "<\\/")};
+  var e = document.getElementById("ec-frase");
+  if (!e || !en) return;
   var lingua = "";
   try {{ lingua = (localStorage.getItem("flutter.eventos.idioma") || "").replace(/"/g, ""); }}
   catch (erro) {{}}
   if (!lingua) lingua = (navigator.language || "pt").toLowerCase().indexOf("pt") === 0
     ? "pt" : "en";
-  if (lingua === "en") {{
-    e.firstChild.textContent = "Getting the events ready";
-    if (frasesEn.length) frases = frasesEn;
-  }}
-  if (!frases.length) return;
-  // A 1.a frase aparece logo (sem esperar) e cada frase fica 5 s, tempo para ler.
-  e.textContent = frases[0]; i = 1;
-  if (frases.length < 2) return;
-  setInterval(function () {{
-    e.classList.add("ec-troca");
-    setTimeout(function () {{
-      e.textContent = frases[i % frases.length]; i++;
-      e.classList.remove("ec-troca");
-    }}, 300);
-  }}, 5000);
+  if (lingua === "en") e.textContent = en;
 }})();
 </script>"""
 
