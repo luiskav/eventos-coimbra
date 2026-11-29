@@ -12,6 +12,12 @@ import theme
 from i18n import t
 
 
+def _frase(config) -> str:
+    """A mesma 1.a frase do ecrã de carregamento do site, para a passagem não se notar."""
+    frases = config.texto("frases_sobre")
+    return frases[0] if frases else t("a_preparar")
+
+
 def construir(config) -> ft.View:
     anel = ft.ProgressRing(
         width=120, height=120, stroke_width=4,
@@ -30,7 +36,8 @@ def construir(config) -> ft.View:
                                                      alignment=ft.Alignment.CENTER)],
                                  width=120, height=120),
                         theme.destaque(config, config.nome, 17),
-                        theme.secundario(config, t("a_preparar"), 13),
+                        theme.secundario(config, _frase(config), 13,
+                                         text_align=ft.TextAlign.CENTER),
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     alignment=ft.MainAxisAlignment.CENTER,

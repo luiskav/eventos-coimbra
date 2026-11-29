@@ -4,6 +4,7 @@ Constroem os controlos com uma página falsa e verificam o que lá aparece.
 """
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import flet as ft
@@ -140,7 +141,9 @@ def test_arranque_e_esqueletos(config):
     from views import ecra_arranque
 
     vista = ecra_arranque.construir(config)
-    assert "A preparar a agenda…" in textos(vista.controls[0])
+    assert "A preparar a agenda…" in textos(vista.controls[0])  # sem frases no config
+    com_frases = replace(config, frases_sobre=["Frase um", "Frase dois"])
+    assert "Frase um" in textos(ecra_arranque.construir(com_frases).controls[0])
     app, _ = criar_app(config, [])
     app.a_carregar = True
     app.ecra_agenda.atualizar()
