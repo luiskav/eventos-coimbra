@@ -2,7 +2,7 @@
   "nome": "My Own City",
   "cidade": "Coimbra",
   "slogan": "Tudo o que acontece em Coimbra, num só sítio.",
-  "dias_agenda": 30,
+  "dias_agenda": 365,
   "categorias": {
     "musica": "Música",
     "teatro": "Teatro",
