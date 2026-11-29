@@ -90,21 +90,24 @@ def secundario(config: Config, texto: str, tamanho: int = 13, **kw) -> ft.Text:
 
 
 def pilula(config: Config, texto: str, selecionada: bool, on_click=None,
-           icone=None) -> ft.Container:
-    """Filtro em forma de pílula (substitui o Chip do Material)."""
+           icone=None, pequena: bool = False, tooltip: str | None = None) -> ft.Container:
+    """Filtro em forma de pílula (substitui o Chip do Material).
+    pequena=True: a versão compacta do seletor de língua (PT | EN)."""
     cor_texto = config.cor_fundo if selecionada else config.cor_texto
     conteudo: list[ft.Control] = []
     if icone:
         conteudo.append(ft.Icon(icone, size=16, color=cor_texto))
-    conteudo.append(ft.Text(texto, size=14, font_family=config.fonte_destaque,
-                            color=cor_texto))
+    conteudo.append(ft.Text(texto, size=12 if pequena else 14,
+                            font_family=config.fonte_destaque, color=cor_texto))
     return ft.Container(
         content=ft.Row(conteudo, spacing=6, tight=True),
         bgcolor=config.cor_destaque if selecionada else config.cor_superficie_2,
         border_radius=RAIO_PILULA,
-        padding=ft.Padding.symmetric(horizontal=14, vertical=8),
+        padding=ft.Padding.symmetric(horizontal=10 if pequena else 14,
+                                     vertical=5 if pequena else 8),
         on_click=on_click,
         ink=True,
+        tooltip=tooltip,
     )
 
 

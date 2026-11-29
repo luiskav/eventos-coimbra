@@ -5,7 +5,9 @@ from datetime import date, datetime
 import flet as ft
 
 import agenda
+import i18n
 import theme
+from i18n import t
 from models import Evento
 
 
@@ -24,14 +26,14 @@ def _data_em_bloco(app, evento: Evento, hoje: date | None = None) -> ft.Control:
     local = agenda.hora_local(evento.inicio)
     prefixo = ""
     if hoje and agenda.a_decorrer(evento, hoje) and evento.fim and not evento.permanente:
-        local, prefixo = agenda.hora_local(evento.fim), "ATÉ "
+        local, prefixo = agenda.hora_local(evento.fim), t("ate_bloco")
     elif hoje and agenda.a_decorrer(evento, hoje):
         local = datetime.combine(hoje, local.time())
     return ft.Container(
         content=ft.Column(
             [ft.Text(str(local.day), size=22, font_family=cfg.fonte_titulos,
                      color=cfg.cor_texto),
-             ft.Text(prefixo + agenda.MESES[local.month - 1][:3].upper(), size=11,
+             ft.Text(prefixo + i18n.mes(local.month)[:3].upper(), size=11,
                      font_family=cfg.fonte_destaque, color=cfg.cor_destaque)],
             spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             alignment=ft.MainAxisAlignment.CENTER,
@@ -64,7 +66,7 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
             ft.IconButton(
                 icon=ft.Icons.FAVORITE if favorito else ft.Icons.FAVORITE_BORDER,
                 icon_color=cfg.cor_destaque if favorito else cfg.cor_texto_2,
-                tooltip="Remover dos favoritos" if favorito else "Guardar nos favoritos",
+                tooltip=t("remover_favorito") if favorito else t("guardar_favorito"),
                 on_click=lambda e: app.pedir_alternar_favorito(evento),
             ),
         ],

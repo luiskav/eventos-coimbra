@@ -20,9 +20,11 @@ from datetime import datetime
 import flet as ft
 
 import agenda
+import i18n
 from config import Config, carregar_config
 from data import CacheEventos, FonteDados
 from favoritos import Favoritos
+from i18n import t
 from theme import FONTES, construir_tema
 from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre
 from views.ecra_agenda import EcraAgenda
@@ -38,6 +40,7 @@ class App:
         self.config = config or carregar_config()
         self.dados = dados or FonteDados(self.config)
         armazenamento = armazenamento if armazenamento is not None else ft.SharedPreferences()
+        self.armazenamento = armazenamento
         # FASE 4: favoritos (antes disso, não há coração nos cartões)
         self.favoritos = Favoritos(armazenamento)
         self.cache = CacheEventos(armazenamento)  # bloco G: cópia local dos eventos
@@ -62,9 +65,8 @@ class App:
         self.page.theme = construir_tema(cfg)
         self.page.dark_theme = self.page.theme
         self.page.theme_mode = ft.ThemeMode.DARK
-        # Calendário e textos do sistema em português
-        self.page.locale_configuration = ft.LocaleConfiguration(
-            supported_locales=[ft.Locale("pt", "PT")], current_locale=ft.Locale("pt", "PT"))
+        await self.carregar_idioma()
+        self._aplicar_locale()
         self.page.bgcolor = cfg.cor_fundo
         self.page.on_view_pop = self._ao_voltar
         self.page.on_route_change = self._ao_mudar_rota
@@ -82,6 +84,51 @@ class App:
         self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
 
         await self.atualizar_da_rede(guardados)
+
+    # ------------------------------------------------------------------
+    # Língua da interface (PT | EN)
+    # ------------------------------------------------------------------
+    async def carregar_idioma(self):
+        """A escolha guardada; na primeira visita, a língua do dispositivo."""
+        try:
+            guardado = await self.armazenamento.get(i18n.CHAVE_PREFERENCIA)
+        except Exception:
+            guardado = None
+        if guardado in i18n.IDIOMAS:
+            i18n.definir(guardado)
+            return
+        i18n.definir(i18n.a_partir_do_dispositivo(await self._linguas_do_dispositivo()))
+
+    async def _linguas_do_dispositivo(self) -> list[str]:
+        try:
+            info = await self.page.get_device_info()
+        except Exception:
+            return []
+        linguas = [getattr(info, "language", None)]  # browser
+        linguas += [getattr(loc, "language_code", None)
+                    for loc in (getattr(info, "locales", None) or [])]  # Android
+        return [c for c in linguas if isinstance(c, str) and c]
+
+    def _aplicar_locale(self):
+        """Calendário e textos do sistema na língua da interface."""
+        local = ft.Locale("en", "GB") if i18n.idioma() == "en" else ft.Locale("pt", "PT")
+        self.page.locale_configuration = ft.LocaleConfiguration(
+            supported_locales=[ft.Locale("pt", "PT"), ft.Locale("en", "GB")],
+            current_locale=local)
+
+    def pedir_idioma(self, codigo: str):
+        if codigo != i18n.idioma():
+            self._agendar(self.mudar_idioma, codigo)
+
+    async def mudar_idioma(self, codigo: str):
+        i18n.definir(codigo)
+        try:
+            await self.armazenamento.set(i18n.CHAVE_PREFERENCIA, i18n.idioma())
+        except Exception:
+            pass
+        self._aplicar_locale()
+        self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda)
+        self.mostrar()
 
     async def atualizar_da_rede(self, guardados=None):
         if sys.platform == "emscripten":  # no browser não há threads
@@ -130,11 +177,13 @@ class App:
                 selected_index=self.separador,
                 on_change=self._ao_mudar_separador,
                 destinations=[
-                    ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH, label="Agenda"),
+                    ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH,
+                                                label=t("nav_agenda")),
                     ft.NavigationBarDestination(icon=ft.Icons.FAVORITE_BORDER,
                                                 selected_icon=ft.Icons.FAVORITE,
-                                                label="Favoritos"),
-                    ft.NavigationBarDestination(icon=ft.Icons.INFO_OUTLINE, label="Sobre"),
+                                                label=t("nav_favoritos")),
+                    ft.NavigationBarDestination(icon=ft.Icons.INFO_OUTLINE,
+                                                label=t("nav_sobre")),
                 ],
             ),
             padding=0,
@@ -175,7 +224,7 @@ class App:
                 # Fora da agenda (ex.: já passou): o link continua válido, com uma nota
                 evento = self.dados.evento(evento_id)
                 if evento is None:
-                    self._avisar("Este evento já não existe.")
+                    self._avisar(t("evento_nao_existe"))
                     self._agendar(self._mudar_endereco, self.rota_atual())
             if evento is not None:
                 self.evento_aberto = evento
@@ -247,7 +296,7 @@ class App:
 
     async def partilhar_app(self):
         cfg = self.config
-        texto = f"{cfg.nome}: {cfg.slogan}"
+        texto = f"{cfg.nome}: {cfg.texto('slogan')}"
         if cfg.url_site:
             texto += f"\n{cfg.url_site}"
         await self._partilhar_texto(texto, cfg.nome)
@@ -258,4 +307,4 @@ class App:
         except Exception:
             # Sem partilha nativa (alguns browsers): copia para a área de transferência
             await ft.Clipboard().set(texto)
-            self.page.show_dialog(ft.SnackBar(ft.Text("Texto copiado. Já podes colar.")))
+            self.page.show_dialog(ft.SnackBar(ft.Text(t("texto_copiado"))))

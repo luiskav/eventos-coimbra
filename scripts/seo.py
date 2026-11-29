@@ -233,7 +233,8 @@ def pagina_evento(index_html: str, ev: dict, cfg: dict) -> str:
 def sitemap(cfg: dict, eventos: list[dict], hoje: str) -> str:
     base = _base(cfg)
     urls = [(f"{base}/", "daily"), (f"{base}/agenda.html", "daily"),
-            (f"{base}/privacidade.html", "yearly"), (f"{base}/termos.html", "yearly")]
+            (f"{base}/privacidade.html", "yearly"), (f"{base}/termos.html", "yearly"),
+            (f"{base}/privacy.html", "yearly"), (f"{base}/terms.html", "yearly")]
     urls += [(f"{base}/evento/{e['id']}", "weekly") for e in eventos]
     itens = "\n".join(f"  <url><loc>{html.escape(u)}</loc><lastmod>{hoje}</lastmod>"
                       f"<changefreq>{f}</changefreq></url>" for u, f in urls)

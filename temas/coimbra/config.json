@@ -46,6 +46,24 @@
     "Do TAGV ao Convento, do Salão Brazil à Bissaya Barreto: está tudo aqui.",
     "Grátis e sem registo: abre e usa."
   ],
+  "categorias_en": {
+    "musica": "Music",
+    "teatro": "Theatre",
+    "exposicao": "Exhibitions",
+    "desporto": "Sport",
+    "academico": "Talks & learning",
+    "familia": "Family",
+    "feira": "Fairs",
+    "cinema": "Cinema",
+    "outro": "Other"
+  },
+  "slogan_en": "Everything happening in Coimbra, in one place.",
+  "texto_sobre_en": "Concerts, sport, theatre, cinema, exhibitions and fairs from all over the city, together in one agenda that updates itself every morning. Pick, save to your favourites and share with whoever is coming along.",
+  "frases_sobre_en": [
+    "Never say “There’s nothing to do in Coimbra!” again",
+    "From TAGV to the Convento, from Salão Brazil to Bissaya Barreto: it’s all here.",
+    "Free and no sign-up: just open and go."
+  ],
   "responsavel": "Sampaio Cavaleiro Lda",
   "data_textos_legais": "2026-11-29"
 }

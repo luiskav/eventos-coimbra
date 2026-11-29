@@ -71,3 +71,15 @@ Perguntas do formulário (os nomes têm de ser exatamente estes):
 
 Na folha de respostas, acrescenta à direita uma coluna com o título **Publicar**.
 A fonte `sugestoes` do `scraper/fontes.yaml` lê essa folha todas as manhãs.
+
+## 5. Versão em inglês
+
+A interface tem português e inglês; os eventos ficam sempre na língua original.
+- O seletor **PT | EN** fica no canto superior direito da Agenda. A escolha fica guardada
+  no dispositivo. Na primeira visita, a app usa a língua do telemóvel ou do browser
+  (português se for português, inglês em qualquer outro caso).
+- Os textos dos ecrãs estão em `src/i18n.py` (uma chave, duas línguas).
+- Os textos da cidade estão no `config.json` (nos dois ficheiros iguais):
+  `categorias_en`, `slogan_en`, `texto_sobre_en` e `frases_sobre_en`.
+- As páginas legais em inglês são `docs/privacy.md` e `docs/terms.md`
+  (publicadas como privacy.html e terms.html).

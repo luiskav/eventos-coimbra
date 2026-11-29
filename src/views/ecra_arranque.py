@@ -9,6 +9,7 @@ página para a app não se nota.
 import flet as ft
 
 import theme
+from i18n import t
 
 
 def construir(config) -> ft.View:
@@ -29,7 +30,7 @@ def construir(config) -> ft.View:
                                                      alignment=ft.Alignment.CENTER)],
                                  width=120, height=120),
                         theme.destaque(config, config.nome, 17),
-                        theme.secundario(config, "A preparar a agenda…", 13),
+                        theme.secundario(config, t("a_preparar"), 13),
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     alignment=ft.MainAxisAlignment.CENTER,

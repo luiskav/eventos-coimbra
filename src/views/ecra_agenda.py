@@ -12,19 +12,17 @@ from datetime import date, datetime, timedelta
 import flet as ft
 
 import agenda
+import i18n
 import theme
+from i18n import t
 from views.componentes import cabecalho_dia, cartao_esqueleto, cartao_evento, mensagem_vazia
 
-TITULOS = {
-    "hoje": "Hoje em {cidade}",
-    "fim_de_semana": "Este fim de semana",
-    "30_dias": "Próximos 30 dias",
-}
 POR_PAGINA = 60  # cartões desenhados de cada vez; "Ver mais" mostra os seguintes
 
 
 class EcraAgenda:
-    def __init__(self, app):
+    def __init__(self, app, anterior: "EcraAgenda | None" = None):
+        """anterior: o ecrã antes de mudar de língua (mantém os filtros escolhidos)."""
         self.app = app
         cfg = app.config
         self.periodo = "hoje"
@@ -32,13 +30,19 @@ class EcraAgenda:
         self.texto = ""
         self.so_gratis = False  # ideia 2 do Palcus
         self.limite = POR_PAGINA
+        self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
+        if anterior is not None:
+            self.periodo, self.categoria, self.texto = (anterior.periodo, anterior.categoria,
+                                                        anterior.texto)
+            self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
 
         self.titulo = theme.titulo(cfg, "", 32)
         self.subtitulo = theme.secundario(cfg, "", 14)
         # FASE 4: pesquisa por texto. O fundo e os cantos arredondados vêm do Container:
         # um TextField "filled" sem borda desenha o fundo com cantos retos.
         self.pesquisa = ft.TextField(
-            hint_text="Pesquisar evento ou local",
+            value=self.texto,
+            hint_text=t("pesquisar"),
             prefix_icon=ft.Icons.SEARCH,
             dense=True,
             filled=False,
@@ -56,24 +60,28 @@ class EcraAgenda:
             padding=ft.Padding.symmetric(horizontal=4, vertical=2),
         )
         # Escolha de datas no calendário (período "datas")
-        self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
         hoje = app.agora().date()
         self.calendario = ft.DateRangePicker(
             first_date=datetime(hoje.year, hoje.month, hoje.day),
             last_date=datetime(hoje.year + 1, hoje.month, hoje.day),
-            help_text="Escolhe as datas",
-            save_text="Ver eventos",
-            cancel_text="Cancelar",
-            field_start_label_text="Início",
-            field_end_label_text="Fim",
+            help_text=t("calendario_ajuda"),
+            save_text=t("calendario_ok"),
+            cancel_text=t("calendario_cancelar"),
+            field_start_label_text=t("calendario_inicio"),
+            field_end_label_text=t("calendario_fim"),
             on_change=self._ao_escolher_datas,
         )
         self.linha_periodos = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
         self.linha_categorias = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
+        # Língua (PT | EN), no canto superior direito, com o desenho das pílulas
+        self.seletor_lingua = ft.Row(spacing=4, tight=True)
+        self.linha_topo = ft.Row([ft.Container(self.subtitulo, expand=True),
+                                  self.seletor_lingua],
+                                 vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.aviso = ft.Container(visible=False)
         self.cabecalho = ft.Container(
             content=ft.Column(
-                [self.subtitulo, self.titulo, self.caixa_pesquisa, self.linha_periodos,
+                [self.linha_topo, self.titulo, self.caixa_pesquisa, self.linha_periodos,
                  self.linha_categorias, self.aviso],
                 spacing=12,
             ),
@@ -148,31 +156,36 @@ class EcraAgenda:
         if self.periodo == "datas" and self.datas:
             self.titulo.value = agenda.formatar_intervalo(*self.datas)
         else:
-            self.titulo.value = TITULOS[self.periodo].format(cidade=cfg.cidade)
-        self.subtitulo.value = (f"{agenda.DIAS[agora.weekday()].capitalize()}, "
-                                f"{agora.day} de {agenda.MESES[agora.month - 1]}")
+            self.titulo.value = t(f"titulo_{self.periodo}", cidade=cfg.cidade)
+        self.subtitulo.value = agenda.formatar_intervalo(agora.date(), agora.date())
+        self.seletor_lingua.controls = [
+            theme.pilula(cfg, codigo.upper(), codigo == i18n.idioma(), pequena=True,
+                         on_click=lambda e, c=codigo: self.app.pedir_idioma(c),
+                         tooltip=t("mudar_lingua"))
+            for codigo in i18n.IDIOMAS
+        ]
         self.linha_periodos.controls = [
             theme.pilula(cfg, rotulo, codigo == self.periodo,
                          on_click=lambda e, c=codigo: self._escolher_periodo(c))
-            for codigo, rotulo in agenda.PERIODOS.items()
+            for codigo, rotulo in agenda.periodos().items()
         ] + [
             theme.pilula(cfg, agenda.formatar_intervalo(*self.datas, curto=True)
-                         if self.periodo == "datas" and self.datas else "Datas",
+                         if self.periodo == "datas" and self.datas else t("datas"),
                          self.periodo == "datas", icone=ft.Icons.CALENDAR_MONTH,
                          on_click=self._abrir_calendario)
         ]
         self.linha_categorias.controls = [
-            theme.pilula(cfg, "Grátis", self.so_gratis, icone=ft.Icons.MONEY_OFF,
+            theme.pilula(cfg, t("gratis"), self.so_gratis, icone=ft.Icons.MONEY_OFF,
                          on_click=self._alternar_gratis)
         ] + [
             theme.pilula(cfg, rotulo, codigo == self.categoria,
                          icone=theme.icone_categoria(codigo),
                          on_click=lambda e, c=codigo: self._escolher_categoria(c))
-            for codigo, rotulo in cfg.categorias.items()
+            for codigo, rotulo in cfg.categorias_idioma().items()
         ]
         if self.app.dados.origem == "exemplo":
             self.aviso.content = theme.secundario(
-                cfg, "Sem ligação: a mostrar eventos de exemplo.", 13,
+                cfg, t("sem_ligacao"), 13,
                 color="#FFB4B0")
             self.aviso.bgcolor = "#3A1517"
             self.aviso.padding = ft.Padding.symmetric(horizontal=12, vertical=8)
@@ -196,13 +209,13 @@ class EcraAgenda:
                 controlos.extend(cartao_evento(self.app, ev, hoje) for ev in eventos)
             if len(visiveis) > self.limite:
                 controlos.append(ft.Container(
-                    theme.botao(self.app.config, f"Ver mais ({len(visiveis) - self.limite})",
+                    theme.botao(self.app.config, t("ver_mais", n=len(visiveis) - self.limite),
                                 on_click=self._ver_mais),
                     padding=ft.Padding.symmetric(horizontal=16, vertical=12),
                     alignment=ft.Alignment.CENTER,
                 ))
             if not visiveis:
-                controlos.append(mensagem_vazia(self.app, "Não há eventos para estes filtros."))
+                controlos.append(mensagem_vazia(self.app, t("sem_eventos")))
         self.lista.controls = controlos
 
         if redesenhar:

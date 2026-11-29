@@ -1,0 +1,158 @@
+"""Línguas da interface: português (pt) e inglês (en).
+
+Só a interface muda de língua: os eventos (títulos, descrições, locais) ficam como
+vieram das fontes. A língua escolhida fica no dispositivo (como os favoritos) e,
+na primeira visita, segue a língua do telemóvel ou do browser.
+
+Uso:  from i18n import t;  t("hoje")  ->  "Hoje" ou "Today"
+Para acrescentar um texto: uma chave nova em TEXTOS["pt"] e em TEXTOS["en"].
+"""
+
+IDIOMAS = ("pt", "en")
+CHAVE_PREFERENCIA = "eventos.idioma"
+
+_atual = "pt"
+
+
+def idioma() -> str:
+    return _atual
+
+
+def definir(codigo: str) -> str:
+    """Muda a língua da interface. Qualquer coisa que não seja 'en' fica 'pt'."""
+    global _atual
+    _atual = "en" if (codigo or "").lower().startswith("en") else "pt"
+    return _atual
+
+
+def a_partir_do_dispositivo(codigos: list[str]) -> str:
+    """Primeira visita: português se o dispositivo estiver em português, senão inglês."""
+    for codigo in codigos:
+        if codigo:
+            return "pt" if codigo.lower().startswith("pt") else "en"
+    return "pt"
+
+
+def t(chave: str, **valores) -> str:
+    texto = TEXTOS[_atual].get(chave) or TEXTOS["pt"][chave]
+    return texto.format(**valores) if valores else texto
+
+
+DIAS = {
+    "pt": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"],
+    "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+}
+MESES = {
+    "pt": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+           "setembro", "outubro", "novembro", "dezembro"],
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August",
+           "September", "October", "November", "December"],
+}
+
+
+def dia_semana(numero: int) -> str:
+    return DIAS[_atual][numero]
+
+
+def mes(numero: int) -> str:
+    """numero: 1 a 12."""
+    return MESES[_atual][numero - 1]
+
+
+TEXTOS: dict[str, dict[str, str]] = {
+    "pt": {
+        # navegação
+        "nav_agenda": "Agenda", "nav_favoritos": "Favoritos", "nav_sobre": "Sobre",
+        # agenda
+        "periodo_hoje": "Hoje", "periodo_fim_de_semana": "Fim de semana",
+        "periodo_30_dias": "Próximos 30 dias",
+        "titulo_hoje": "Hoje em {cidade}", "titulo_fim_de_semana": "Este fim de semana",
+        "titulo_30_dias": "Próximos 30 dias",
+        "datas": "Datas", "gratis": "Grátis",
+        "pesquisar": "Pesquisar evento ou local",
+        "calendario_ajuda": "Escolhe as datas", "calendario_ok": "Ver eventos",
+        "calendario_cancelar": "Cancelar", "calendario_inicio": "Início",
+        "calendario_fim": "Fim",
+        "sem_ligacao": "Sem ligação: a mostrar eventos de exemplo.",
+        "ver_mais": "Ver mais ({n})", "sem_eventos": "Não há eventos para estes filtros.",
+        "mudar_lingua": "Mudar a língua",
+        # datas
+        "hoje": "Hoje", "amanha": "Amanhã", "dia_mes": "{dia} de {mes}",
+        "dia_semana_mes": "{semana}, {dia} de {mes}",
+        "intervalo_mes": "De {inicio} a {fim} de {mes}",
+        "intervalo_meses": "De {inicio} de {mes1} a {fim} de {mes2}",
+        "ate": "até", "ate_bloco": "ATÉ ", "fim_na": "fim: N/A",
+        "a_decorrer": "A decorrer", "a_decorrer_ate": "A decorrer até {data}",
+        "permanente": "Em exposição permanente", "a_partir_de": "A partir de {data}",
+        # cartões e detalhe
+        "guardar_favorito": "Guardar nos favoritos",
+        "remover_favorito": "Remover dos favoritos", "favorito": "Favorito",
+        "ja_aconteceu": "Este evento já aconteceu.", "ver_na_fonte": "Ver na fonte",
+        "mapa": "Mapa", "calendario": "Calendário", "partilhar": "Partilhar",
+        "confirma_fonte": "Confirma sempre data, hora e preço na fonte.",
+        "reportar_erro": "Reportar um erro", "evento_nao_existe": "Este evento já não existe.",
+        "mais_info": "Mais informação: {url}", "vi_no": "Vi no {nome}",
+        "erro_assunto": "Erro no evento #{id} – {titulo}",
+        "erro_corpo": ("Olá! Encontrei um erro neste evento:\n\n{titulo}\n{link}\n\n"
+                       "O que está errado (data, hora, local, preço, outro)?\n\n"),
+        # favoritos
+        "favoritos_titulo": "Favoritos",
+        "favoritos_vazio": ("Ainda não guardaste eventos.\n"
+                            "Toca no coração de um evento para o guardar aqui."),
+        # sobre
+        "partilhar_app": "Partilhar a app", "sugerir": "Sugerir um evento",
+        "sugerir_assunto": "Sugestão de evento", "contacto": "Contacto",
+        "privacidade": "Política de privacidade", "termos": "Termos de utilização",
+        "atualizar": "Atualizar eventos",
+        "versao": "Versão {versao} · {n} eventos (origem: {origem})",
+        "aviso_fonte": ("A informação vem dos sites das salas e entidades. "
+                        "Confirma sempre na fonte antes de saíres de casa."),
+        "texto_copiado": "Texto copiado. Já podes colar.",
+        # arranque
+        "a_preparar": "A preparar a agenda…",
+    },
+    "en": {
+        "nav_agenda": "Events", "nav_favoritos": "Saved", "nav_sobre": "About",
+        "periodo_hoje": "Today", "periodo_fim_de_semana": "Weekend",
+        "periodo_30_dias": "Next 30 days",
+        "titulo_hoje": "Today in {cidade}", "titulo_fim_de_semana": "This weekend",
+        "titulo_30_dias": "Next 30 days",
+        "datas": "Dates", "gratis": "Free",
+        "pesquisar": "Search events or venues",
+        "calendario_ajuda": "Choose the dates", "calendario_ok": "Show events",
+        "calendario_cancelar": "Cancel", "calendario_inicio": "Start",
+        "calendario_fim": "End",
+        "sem_ligacao": "Offline: showing sample events.",
+        "ver_mais": "Show more ({n})", "sem_eventos": "No events match these filters.",
+        "mudar_lingua": "Change language",
+        "hoje": "Today", "amanha": "Tomorrow", "dia_mes": "{dia} {mes}",
+        "dia_semana_mes": "{semana}, {dia} {mes}",
+        "intervalo_mes": "{inicio}–{fim} {mes}",
+        "intervalo_meses": "{inicio} {mes1} – {fim} {mes2}",
+        "ate": "until", "ate_bloco": "TO ", "fim_na": "no end date",
+        "a_decorrer": "On now", "a_decorrer_ate": "On until {data}",
+        "permanente": "Permanent exhibition", "a_partir_de": "From {data}",
+        "guardar_favorito": "Save", "remover_favorito": "Remove from saved",
+        "favorito": "Saved",
+        "ja_aconteceu": "This event has already happened.", "ver_na_fonte": "Event website",
+        "mapa": "Map", "calendario": "Calendar", "partilhar": "Share",
+        "confirma_fonte": "Always check the date, time and price at the source.",
+        "reportar_erro": "Report an error", "evento_nao_existe": "This event no longer exists.",
+        "mais_info": "More info: {url}", "vi_no": "Found on {nome}",
+        "erro_assunto": "Error in event #{id} – {titulo}",
+        "erro_corpo": ("Hi! I found an error in this event:\n\n{titulo}\n{link}\n\n"
+                       "What is wrong (date, time, venue, price, other)?\n\n"),
+        "favoritos_titulo": "Saved",
+        "favoritos_vazio": ("You haven't saved any events yet.\n"
+                            "Tap the heart on an event to keep it here."),
+        "partilhar_app": "Share the app", "sugerir": "Suggest an event",
+        "sugerir_assunto": "Event suggestion", "contacto": "Contact",
+        "privacidade": "Privacy policy", "termos": "Terms of use",
+        "atualizar": "Refresh events",
+        "versao": "Version {versao} · {n} events (source: {origem})",
+        "aviso_fonte": ("Event information comes from the venues' own websites. "
+                        "Always check the source before you head out."),
+        "texto_copiado": "Text copied. You can paste it now.",
+        "a_preparar": "Getting the events ready…",
+    },
+}

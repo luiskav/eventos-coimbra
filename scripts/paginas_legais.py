@@ -1,4 +1,5 @@
-"""Páginas legais do site (versão beta): privacidade.html e termos.html.
+"""Páginas legais do site (versão beta): privacidade.html e termos.html, e as versões
+em inglês privacy.html e terms.html (de docs/privacy.md e docs/terms.md).
 
 Converte docs/privacidade.md e docs/termos.md em páginas HTML simples, com o aspeto
 da app (fundo preto, letra Inter, destaque dourado), e grava-as ao lado do
@@ -20,7 +21,13 @@ from datetime import date
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PAGINAS = {"privacidade": "Política de privacidade", "termos": "Termos de utilização"}
+PAGINAS = {"privacidade": "Política de privacidade", "termos": "Termos de utilização",
+           "privacy": "Privacy policy", "terms": "Terms of use"}
+# página -> (língua, página na outra língua, texto do link para a outra língua)
+LINGUAS = {"privacidade": ("pt-PT", "privacy", "English version"),
+           "termos": ("pt-PT", "terms", "English version"),
+           "privacy": ("en", "privacidade", "Versão em português"),
+           "terms": ("en", "termos", "Versão em português")}
 
 
 def _inline(texto: str) -> str:
@@ -80,9 +87,10 @@ def pagina(nome: str, cfg: dict) -> str:
     md = (RAIZ / "docs" / f"{nome}.md").read_text(encoding="utf-8")
     corpo = markdown_simples(md.format(**_valores(cfg)))
     titulo = f"{PAGINAS[nome]} — {cfg.get('nome', '')}"
+    lingua, outra, texto_outra = LINGUAS[nome]
     fundo = cfg.get("cor_fundo", "#0A0A0A")
     return f"""<!DOCTYPE html>
-<html lang="pt-PT"><head><meta charset="utf-8">
+<html lang="{lingua}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
 <style>
@@ -99,6 +107,7 @@ def pagina(nome: str, cfg: dict) -> str:
 <body><main>
 <a class="voltar" href="./">← {html.escape(cfg.get('nome', ''))}</a>
 {corpo}
+<p><a href="{outra}.html">{texto_outra}</a></p>
 </main></body></html>
 """
 

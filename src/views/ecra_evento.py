@@ -5,6 +5,7 @@ import flet as ft
 
 import agenda
 import theme
+from i18n import t
 from models import Evento
 
 
@@ -28,7 +29,7 @@ def construir(app, evento: Evento) -> ft.View:
     if agenda.ja_passou(evento, app.agora()):  # link antigo: o evento continua visível
         conteudo.append(ft.Container(
             ft.Row([ft.Icon(ft.Icons.HISTORY, size=18, color=cfg.cor_fundo),
-                    ft.Text("Este evento já aconteceu.", size=14, color=cfg.cor_fundo,
+                    ft.Text(t("ja_aconteceu"), size=14, color=cfg.cor_fundo,
                             font_family=cfg.fonte_destaque)], spacing=8),
             bgcolor=cfg.cor_destaque, border_radius=12,
             padding=ft.Padding.symmetric(horizontal=14, vertical=10),
@@ -53,27 +54,27 @@ def construir(app, evento: Evento) -> ft.View:
             padding=ft.Padding.only(top=4),
         ))
 
-    conteudo.append(theme.botao(cfg, "Ver na fonte", ft.Icons.OPEN_IN_NEW, url=evento.url,
+    conteudo.append(theme.botao(cfg, t("ver_na_fonte"), ft.Icons.OPEN_IN_NEW, url=evento.url,
                                 principal=True))
     # FASE 4: mapa, calendário e partilha
     conteudo.append(ft.Row(
         [
-            theme.botao(cfg, "Mapa", ft.Icons.MAP,
+            theme.botao(cfg, t("mapa"), ft.Icons.MAP,
                         url=agenda.url_mapa(evento, cfg.cidade)),
-            theme.botao(cfg, "Calendário", ft.Icons.EVENT_AVAILABLE,
+            theme.botao(cfg, t("calendario"), ft.Icons.EVENT_AVAILABLE,
                         url=agenda.url_calendario(evento, cfg.cidade)),
-            theme.botao(cfg, "Partilhar", ft.Icons.SHARE,
+            theme.botao(cfg, t("partilhar"), ft.Icons.SHARE,
                         on_click=lambda e: app.pedir_partilha(evento)),
         ],
         wrap=True, spacing=8, run_spacing=8,
     ))
-    conteudo.append(theme.secundario(cfg, "Confirma sempre data, hora e preço na fonte.", 12,
+    conteudo.append(theme.secundario(cfg, t("confirma_fonte"), 12,
                                      italic=True))
     if cfg.contacto:  # ideia 3 do Palcus: quem usa a app ajuda a corrigir os dados
         conteudo.append(ft.Row([
             ft.TextButton(
                 content=ft.Row([ft.Icon(ft.Icons.OUTLINED_FLAG, size=16, color=cfg.cor_texto_2),
-                                ft.Text("Reportar um erro", size=13, color=cfg.cor_texto_2)],
+                                ft.Text(t("reportar_erro"), size=13, color=cfg.cor_texto_2)],
                                spacing=6, tight=True),
                 url=agenda.url_reportar_erro(evento, cfg.contacto, cfg.url_site),
             )
@@ -90,7 +91,7 @@ def construir(app, evento: Evento) -> ft.View:
                 ft.IconButton(
                     icon=ft.Icons.FAVORITE if favorito else ft.Icons.FAVORITE_BORDER,
                     icon_color=cfg.cor_destaque if favorito else cfg.cor_texto,
-                    tooltip="Favorito",
+                    tooltip=t("favorito"),
                     on_click=lambda e: app.pedir_alternar_favorito(evento),
                 )
             ],
