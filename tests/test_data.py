@@ -40,7 +40,7 @@ def test_pedido_tem_chave_e_filtros(config):
     assert url.startswith("https://teste.supabase.co/rest/v1/events?")
     assert cabecalhos == {"apikey": "chave-anon", "Authorization": "Bearer chave-anon"}
     q = parse_qs(urlparse(url).query)
-    assert q["order"] == ["inicio.asc"] and q["limit"] == ["500"]
+    assert q["order"] == ["inicio.asc"] and q["limit"] == ["1000"]
     assert q["inicio"] == ["lt.2026-12-17T12:00:00Z"]           # 30 dias + 1
     assert q["or"] == ["(permanente.is.true,inicio.gte.2026-11-16T00:00:00Z,"
                        "fim.gte.2026-11-16T00:00:00Z)"]
