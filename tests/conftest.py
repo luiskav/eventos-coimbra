@@ -4,8 +4,17 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import i18n
 from config import Config
 from models import Evento
+
+
+@pytest.fixture(autouse=True)
+def lingua_portuguesa():
+    """Cada teste começa em português (a língua da interface é global)."""
+    i18n.definir("pt")
+    yield
+    i18n.definir("pt")
 
 
 @pytest.fixture

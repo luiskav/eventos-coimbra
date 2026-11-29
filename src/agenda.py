@@ -9,6 +9,8 @@ import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import quote, urlencode
 
+import i18n
+from i18n import t
 from models import Evento
 
 # ---------------------------------------------------------------------------
@@ -52,6 +54,11 @@ PERIODOS = {
     "fim_de_semana": "Fim de semana",
     "30_dias": "Próximos 30 dias",
 }
+
+
+def periodos() -> dict[str, str]:
+    """Os períodos com o rótulo na língua atual."""
+    return {codigo: t(f"periodo_{codigo}") for codigo in PERIODOS}
 
 
 def intervalo(periodo: str, agora: datetime) -> tuple[datetime, datetime]:
@@ -150,8 +157,10 @@ def a_decorrer(evento: Evento, hoje: date) -> bool:
 
 
 def _data_curta(dia: date, hoje: date) -> str:
-    texto = f"{dia.day} de {MESES[dia.month - 1]}"
-    return texto if dia.year == hoje.year else f"{texto} de {dia.year}"
+    texto = t("dia_mes", dia=dia.day, mes=i18n.mes(dia.month))
+    if dia.year == hoje.year:
+        return texto
+    return f"{texto} {dia.year}" if i18n.idioma() == "en" else f"{texto} de {dia.year}"
 
 
 def quando(evento: Evento, hoje: date) -> str:
@@ -159,19 +168,19 @@ def quando(evento: Evento, hoje: date) -> str:
     'A decorrer até 31 de dezembro', 'De 5 a 8 de dezembro'."""
     inicio = hora_local(evento.inicio)
     if evento.permanente:
-        return "Em exposição permanente" if a_decorrer(evento, hoje) else (
-            f"A partir de {_data_curta(inicio.date(), hoje)}")
+        return t("permanente") if a_decorrer(evento, hoje) else (
+            t("a_partir_de", data=_data_curta(inicio.date(), hoje)))
     fim = hora_local(evento.fim) if evento.fim else None
     if fim and fim.date() > inicio.date():
         if inicio.date() < hoje:
-            return f"A decorrer até {_data_curta(fim.date(), hoje)}"
+            return t("a_decorrer_ate", data=_data_curta(fim.date(), hoje))
         texto = formatar_intervalo(inicio.date(), fim.date())
         return texto + (f", {inicio:%H:%M}" if (inicio.hour, inicio.minute) != (0, 0) else "")
     return f"{formatar_dia(inicio.date(), hoje)}, {formatar_hora(evento)}"
 
 
 # ---------------------------------------------------------------------------
-# Formatação em português
+# Formatação (português ou inglês, conforme a língua escolhida; ver i18n.py)
 # ---------------------------------------------------------------------------
 
 DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
@@ -181,12 +190,17 @@ MESES = [
 ]
 
 
+def _dia_completo(dia: date) -> str:
+    return t("dia_semana_mes", semana=i18n.dia_semana(dia.weekday()).capitalize(),
+             dia=dia.day, mes=i18n.mes(dia.month))
+
+
 def formatar_dia(dia: date, hoje: date) -> str:
     if dia == hoje:
-        return "Hoje"
+        return t("hoje")
     if dia == hoje + timedelta(days=1):
-        return "Amanhã"
-    return f"{DIAS[dia.weekday()].capitalize()}, {dia.day} de {MESES[dia.month - 1]}"
+        return t("amanha")
+    return _dia_completo(dia)
 
 
 def formatar_intervalo(inicio: date, fim: date, curto: bool = False) -> str:
@@ -195,33 +209,33 @@ def formatar_intervalo(inicio: date, fim: date, curto: bool = False) -> str:
         return f"{inicio.day}/{inicio.month}" + (
             "" if fim == inicio else f" – {fim.day}/{fim.month}")
     if fim == inicio:
-        return f"{DIAS[inicio.weekday()].capitalize()}, {inicio.day} de {MESES[inicio.month - 1]}"
+        return _dia_completo(inicio)
     if (inicio.year, inicio.month) == (fim.year, fim.month):
-        return f"De {inicio.day} a {fim.day} de {MESES[fim.month - 1]}"
-    return (f"De {inicio.day} de {MESES[inicio.month - 1][:3]} "
-            f"a {fim.day} de {MESES[fim.month - 1][:3]}")
+        return t("intervalo_mes", inicio=inicio.day, fim=fim.day, mes=i18n.mes(fim.month))
+    return t("intervalo_meses", inicio=inicio.day, mes1=i18n.mes(inicio.month)[:3],
+             fim=fim.day, mes2=i18n.mes(fim.month)[:3])
 
 
 def formatar_hora(evento: Evento) -> str:
     inicio = hora_local(evento.inicio)
     texto = f"{inicio:%H:%M}"
     if evento.permanente:
-        return f"{texto} · fim: N/A"
+        return f"{texto} · {t('fim_na')}"
     if evento.fim:
         fim = hora_local(evento.fim)
         if fim.date() == inicio.date():
             texto += f"–{fim:%H:%M}"
         elif (inicio.hour, inicio.minute) == (0, 0):  # vários dias sem hora: só o fim
-            texto = f"até {fim.day}/{fim.month}"
+            texto = f"{t('ate')} {fim.day}/{fim.month}"
         else:
-            texto += f" até {fim.day}/{fim.month}"
+            texto += f" {t('ate')} {fim.day}/{fim.month}"
     return texto
 
 
 def resumo(evento: Evento, hoje: date) -> str:
     """Ex.: 'Amanhã · 21:30 · Sala Exemplo'."""
     if a_decorrer(evento, hoje):
-        return f"A decorrer · {formatar_hora(evento)} · {evento.local}"
+        return f"{t('a_decorrer')} · {formatar_hora(evento)} · {evento.local}"
     dia = formatar_dia(hora_local(evento.inicio).date(), hoje)
     return f"{dia} · {formatar_hora(evento)} · {evento.local}"
 
@@ -245,7 +259,7 @@ def url_calendario(evento: Evento, cidade: str = "") -> str:
         "text": evento.titulo,
         "dates": f"{evento.inicio.astimezone(UTC):{fmt}}/{fim.astimezone(UTC):{fmt}}",
         "location": f"{evento.local}, {cidade}" if cidade else evento.local,
-        "details": f"Mais informação: {evento.url}",
+        "details": t("mais_info", url=evento.url),
     }
     return "https://calendar.google.com/calendar/render?" + urlencode(params)
 
@@ -263,12 +277,11 @@ def ja_passou(evento: Evento, agora: datetime | None = None) -> bool:
 
 def texto_partilha(evento: Evento, nome_app: str, url_site: str = "") -> str:
     """Com url_site, o link abre o evento na própria app (ex.: myowncity.net/evento/123)."""
-    inicio = hora_local(evento.inicio)
-    dia = f"{DIAS[inicio.weekday()]}, {inicio.day} de {MESES[inicio.month - 1]}"
+    dia = _dia_completo(hora_local(evento.inicio).date())
     link = f"{url_site.rstrip('/')}/evento/{evento.id}" if url_site else evento.url
     return (
-        f"{evento.titulo}\n{dia.capitalize()}, {formatar_hora(evento)} · {evento.local}\n"
-        f"{link}\n\nVi no {nome_app}"
+        f"{evento.titulo}\n{dia}, {formatar_hora(evento)} · {evento.local}\n"
+        f"{link}\n\n{t('vi_no', nome=nome_app)}"
     )
 
 
@@ -290,8 +303,7 @@ def e_gratis(evento: Evento) -> bool:
 def url_reportar_erro(evento: Evento, contacto: str, url_site: str = "") -> str:
     """mailto: com o evento já identificado, para corrigirmos depressa."""
     link = f"{url_site.rstrip('/')}/evento/{evento.id}" if url_site else ""
-    corpo = (f"Olá! Encontrei um erro neste evento:\n\n{evento.titulo}\n{link}\n\n"
-             "O que está errado (data, hora, local, preço, outro)?\n\n")
+    corpo = t("erro_corpo", titulo=evento.titulo, link=link)
     return f"mailto:{contacto}?" + urlencode(
-        {"subject": f"Erro no evento #{evento.id} – {evento.titulo}", "body": corpo},
+        {"subject": t("erro_assunto", id=evento.id, titulo=evento.titulo), "body": corpo},
         quote_via=quote)

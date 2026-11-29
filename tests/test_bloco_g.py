@@ -64,7 +64,11 @@ def test_paginas_legais(tmp_path):
     cfg = {"nome": "Eventos Teste", "cidade": "Coimbra", "contacto": "ola@exemplo.pt",
            "responsavel": "Empresa X", "data_textos_legais": "2026-11-22"}
     feitos = paginas_legais.gerar(tmp_path, cfg)
-    assert [f.name for f in feitos] == ["privacidade.html", "termos.html"]
+    assert [f.name for f in feitos] == ["privacidade.html", "termos.html", "privacy.html",
+                                        "terms.html"]
+    privacy = feitos[2].read_text(encoding="utf-8")
+    assert '<html lang="en">' in privacy and "<h1>Privacy policy</h1>" in privacy
+    assert 'href="privacidade.html"' in privacy and "{" not in privacy.split("</style>")[1]
     privacidade = feitos[0].read_text(encoding="utf-8")
     assert "<h1>Política de privacidade</h1>" in privacidade and "Empresa X" in privacidade
     assert 'href="mailto:ola@exemplo.pt"' in privacidade and "{" not in privacidade.split(

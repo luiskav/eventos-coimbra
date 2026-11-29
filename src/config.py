@@ -10,6 +10,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import i18n
+
 PASTA_CONF = Path(__file__).parent / "conf"
 
 PADRAO: dict = {
@@ -40,6 +42,11 @@ PADRAO: dict = {
     "frases_sobre": [],
     # Ideia 1 do Palcus: link do Google Form "Sugerir um evento" (vazio = email)
     "url_sugerir": "",
+    # Versão em inglês da interface (os eventos ficam na língua original)
+    "categorias_en": {},
+    "slogan_en": "",
+    "texto_sobre_en": "",
+    "frases_sobre_en": [],
 }
 
 
@@ -68,6 +75,10 @@ class Config:
     url_site: str = ""  # endereço público do site; as páginas legais ficam aqui
     frases_sobre: list[str] = field(default_factory=list)
     url_sugerir: str = ""
+    categorias_en: dict[str, str] = field(default_factory=dict)
+    slogan_en: str = ""
+    texto_sobre_en: str = ""
+    frases_sobre_en: list[str] = field(default_factory=list)
     supabase_url: str = ""
     supabase_anon_key: str = ""
 
@@ -80,7 +91,27 @@ class Config:
         return f"{self.url_site.rstrip('/')}/{nome}.html" if self.url_site else ""
 
     def rotulo_categoria(self, codigo: str) -> str:
-        return self.categorias.get(codigo, codigo.capitalize())
+        return self.categorias_idioma().get(codigo, codigo.capitalize())
+
+    def categorias_idioma(self) -> dict[str, str]:
+        """As categorias (mesma ordem) com o rótulo na língua atual."""
+        if i18n.idioma() == "en" and self.categorias_en:
+            return {c: self.categorias_en.get(c, r) for c, r in self.categorias.items()}
+        return self.categorias
+
+    def texto(self, campo: str):
+        """slogan, texto_sobre ou frases_sobre na língua atual (com recurso ao português)."""
+        if i18n.idioma() == "en":
+            valor = getattr(self, f"{campo}_en", None)
+            if valor:
+                return valor
+        return getattr(self, campo)
+
+    def url_pagina_idioma(self, nome: str) -> str:
+        """Páginas legais: privacidade/termos em português, privacy/terms em inglês."""
+        if i18n.idioma() == "en":
+            nome = {"privacidade": "privacy", "termos": "terms"}.get(nome, nome)
+        return self.url_pagina(nome)
 
     def cor_categoria(self, codigo: str) -> str:
         return self.cores_categorias.get(codigo, self.cor_primaria)

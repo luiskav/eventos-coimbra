@@ -3,6 +3,7 @@
 import flet as ft
 
 import theme
+from i18n import t
 from views.componentes import cartao_evento, mensagem_vazia
 
 
@@ -13,7 +14,7 @@ def construir(app) -> ft.Control:
         (e for e in app.eventos if app.favoritos.contem(e.id)), key=lambda e: e.inicio
     )
     cabecalho = ft.Container(
-        theme.titulo(cfg, "Favoritos", 32),
+        theme.titulo(cfg, t("favoritos_titulo"), 32),
         padding=ft.Padding.only(left=20, right=20, top=12, bottom=8),
     )
     if not eventos:
@@ -21,7 +22,7 @@ def construir(app) -> ft.Control:
             cabecalho,
             mensagem_vazia(
                 app,
-                "Ainda não guardaste eventos.\nToca no coração de um evento para o guardar aqui.",
+                t("favoritos_vazio"),
                 ft.Icons.FAVORITE_BORDER,
             ),
         ], expand=True)

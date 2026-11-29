@@ -4,6 +4,7 @@ da app, frases de apresentação e páginas legais)."""
 import flet as ft
 
 import theme
+from i18n import t
 
 
 def _cartao(cfg, controlos: list[ft.Control], **kw) -> ft.Container:
@@ -31,45 +32,44 @@ def construir(app) -> ft.Control:
         itens.append(ft.Image(src=cfg.logotipo, width=96, height=96))
     itens += [
         theme.titulo(cfg, cfg.nome, 30, text_align=ft.TextAlign.CENTER),
-        theme.destaque(cfg, cfg.slogan, 17, color=cfg.cor_destaque,
+        theme.destaque(cfg, cfg.texto("slogan"), 17, color=cfg.cor_destaque,
                        text_align=ft.TextAlign.CENTER),
-        _cartao(cfg, [ft.Text(cfg.texto_sobre, size=15, color=cfg.cor_texto)] + [
+        _cartao(cfg, [ft.Text(cfg.texto("texto_sobre"), size=15, color=cfg.cor_texto)] + [
             ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, size=16, color=cfg.cor_destaque),
                     theme.secundario(cfg, frase, 14, expand=True)], spacing=10)
-            for frase in cfg.frases_sobre
+            for frase in cfg.texto("frases_sobre")
         ]),
         # Partilhar a app: o melhor marketing é um amigo a mandar o link
         ft.Row([
-            theme.botao(cfg, "Partilhar a app", ft.Icons.IOS_SHARE,
+            theme.botao(cfg, t("partilhar_app"), ft.Icons.IOS_SHARE,
                         on_click=lambda e: app.pedir_partilha_app(), principal=True),
         ], alignment=ft.MainAxisAlignment.CENTER),
     ]
 
     ligacoes: list[ft.Control] = []
     if cfg.url_sugerir or cfg.contacto:  # formulário, se existir; senão, email
-        ligacoes.append(_ligacao(cfg, ft.Icons.ADD_CIRCLE_OUTLINE, "Sugerir um evento",
+        ligacoes.append(_ligacao(cfg, ft.Icons.ADD_CIRCLE_OUTLINE, t("sugerir"),
                                  cfg.url_sugerir
-                                 or f"mailto:{cfg.contacto}?subject=Sugestão de evento"))
+                                 or f"mailto:{cfg.contacto}?subject={t('sugerir_assunto')}"))
     if cfg.contacto:
-        ligacoes.append(_ligacao(cfg, ft.Icons.MAIL_OUTLINE, "Contacto",
+        ligacoes.append(_ligacao(cfg, ft.Icons.MAIL_OUTLINE, t("contacto"),
                                  f"mailto:{cfg.contacto}"))
     if cfg.url_site:
         ligacoes += [
-            _ligacao(cfg, ft.Icons.PRIVACY_TIP_OUTLINED, "Política de privacidade",
-                     cfg.url_pagina("privacidade")),
-            _ligacao(cfg, ft.Icons.GAVEL, "Termos de utilização", cfg.url_pagina("termos")),
+            _ligacao(cfg, ft.Icons.PRIVACY_TIP_OUTLINED, t("privacidade"),
+                     cfg.url_pagina_idioma("privacidade")),
+            _ligacao(cfg, ft.Icons.GAVEL, t("termos"), cfg.url_pagina_idioma("termos")),
         ]
     if ligacoes:
         itens.append(_cartao(cfg, ligacoes, spacing=4))
 
     itens += [
-        theme.botao(cfg, "Atualizar eventos", ft.Icons.REFRESH,
+        theme.botao(cfg, t("atualizar"), ft.Icons.REFRESH,
                     on_click=lambda e: app.recarregar()),
-        theme.secundario(cfg, f"Versão {cfg.versao or '—'} · {len(app.eventos)} eventos "
-                              f"(origem: {app.dados.origem})", 12,
+        theme.secundario(cfg, t("versao", versao=cfg.versao or "—", n=len(app.eventos),
+                                origem=app.dados.origem), 12,
                          text_align=ft.TextAlign.CENTER),
-        theme.secundario(cfg, "A informação vem dos sites das salas e entidades. "
-                              "Confirma sempre na fonte antes de saíres de casa.", 12,
+        theme.secundario(cfg, t("aviso_fonte"), 12,
                          italic=True, text_align=ft.TextAlign.CENTER),
     ]
     return ft.Container(

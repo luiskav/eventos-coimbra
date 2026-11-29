@@ -35,6 +35,7 @@ def _cores() -> dict:
         "destaque": cfg.get("cor_destaque", "#F9C441"),
         "nome": cfg.get("nome", "Eventos"),
         "frases": [f for f in cfg.get("frases_sobre", []) if f],
+        "frases_en": [f for f in cfg.get("frases_sobre_en", []) if f],
     }
 
 
@@ -94,11 +95,24 @@ def ecra(c: dict) -> str:
   </div>
 </div>
 <script>
-// Frases do Sobre a rodar enquanto a app carrega (mudam no config.json: frases_sobre)
+// Frases do Sobre a rodar enquanto a app carrega (config.json: frases_sobre e
+// frases_sobre_en). A língua é a escolhida na app (guardada no browser) ou,
+// na primeira visita, a do browser.
 (function () {{
   var frases = {json.dumps(c.get("frases", []), ensure_ascii=False).replace("</", "<\\/")};
+  var frasesEn = {json.dumps(c.get("frases_en", []), ensure_ascii=False).replace("</", "<\\/")};
   var e = document.getElementById("ec-frase"), i = 0;
-  if (!e || !frases.length) return;
+  if (!e) return;
+  var lingua = "";
+  try {{ lingua = (localStorage.getItem("flutter.eventos.idioma") || "").replace(/"/g, ""); }}
+  catch (erro) {{}}
+  if (!lingua) lingua = (navigator.language || "pt").toLowerCase().indexOf("pt") === 0
+    ? "pt" : "en";
+  if (lingua === "en") {{
+    e.firstChild.textContent = "Getting the events ready";
+    if (frasesEn.length) frases = frasesEn;
+  }}
+  if (!frases.length) return;
   setInterval(function () {{
     e.classList.add("ec-troca");
     setTimeout(function () {{
