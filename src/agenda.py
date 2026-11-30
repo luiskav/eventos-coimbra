@@ -52,7 +52,7 @@ def agora_local() -> datetime:
 PERIODOS = {
     "hoje": "Hoje",
     "fim_de_semana": "Fim de semana",
-    "30_dias": "Próximos 30 dias",
+    "tudo": "Tudo",  # todos os eventos futuros, por ordem cronológica
 }
 
 
@@ -128,18 +128,35 @@ def filtrar(
     return sorted(resultado, key=lambda e: e.inicio)
 
 
-def agrupar_por_dia(eventos: list[Evento],
-                    desde: date | None = None) -> list[tuple[date, list[Evento]]]:
+def agrupar_por_dia(eventos: list[Evento], desde: date | None = None,
+                    a_decorrer_no_fim: bool = False) -> list[tuple[date | None, list[Evento]]]:
     """Agrupa por dia de início. Os que já começaram (ex.: exposições) ficam no
-    primeiro dia do período (desde), em vez de num dia que já passou."""
+    primeiro dia do período (desde), em vez de num dia que já passou.
+    Com a_decorrer_no_fim (vista "Tudo"), ficam antes num grupo final (dia None),
+    para não taparem os próximos dias."""
     grupos: dict[date, list[Evento]] = {}
+    decorrer: list[Evento] = []
     for ev in sorted(eventos, key=lambda e: e.inicio):
         dia = hora_local(ev.inicio).date()
         if desde and dia < desde:
+            if a_decorrer_no_fim:
+                decorrer.append(ev)
+                continue
             dia = desde
         grupos.setdefault(dia, []).append(ev)
-    return [(dia, sorted(lista, key=lambda e: _ordem_no_dia(e, dia)))
-            for dia, lista in sorted(grupos.items())]
+    resultado: list[tuple[date | None, list[Evento]]] = [
+        (dia, sorted(lista, key=lambda e: _ordem_no_dia(e, dia)))
+        for dia, lista in sorted(grupos.items())]
+    if decorrer and desde:
+        resultado.append((None, sorted(decorrer, key=lambda e: _ordem_no_dia(e, desde))))
+    return resultado
+
+
+def ordem_da_lista(eventos: list[Evento], desde: date,
+                   a_decorrer_no_fim: bool = False) -> list[Evento]:
+    """A ordem em que os eventos aparecem no ecrã (para o "Ver mais" cortar no sítio certo)."""
+    return [ev for _, lista in agrupar_por_dia(eventos, desde, a_decorrer_no_fim)
+            for ev in lista]
 
 
 def _ordem_no_dia(evento: Evento, dia: date) -> tuple:

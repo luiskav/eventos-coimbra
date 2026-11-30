@@ -11,10 +11,12 @@ from i18n import t
 from models import Evento
 
 
-def cabecalho_dia(app, dia: date, hoje: date) -> ft.Control:
+def cabecalho_dia(app, dia: date | None, hoje: date) -> ft.Control:
+    """dia None = grupo final "A decorrer" (exposições, feiras) da vista Tudo."""
     cfg = app.config
+    texto = agenda.formatar_dia(dia, hoje) if dia else t("a_decorrer")
     return ft.Container(
-        content=theme.destaque(cfg, agenda.formatar_dia(dia, hoje), 17),
+        content=theme.destaque(cfg, texto, 17),
         padding=ft.Padding.only(left=20, top=22, bottom=8),
     )
 

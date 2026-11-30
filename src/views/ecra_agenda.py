@@ -28,7 +28,8 @@ class EcraAgenda:
         self.periodo = "hoje"
         self.categoria: str | None = None
         self.texto = ""
-        self.periodo_antes = "hoje"  # para onde voltar quando se apaga a pesquisa
+        # filtros de antes da pesquisa (período, categoria, grátis), repostos ao apagar o texto
+        self.antes_da_pesquisa: tuple | None = None
         self.so_gratis = False  # ideia 2 do Palcus
         self.limite = POR_PAGINA
         self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
@@ -36,7 +37,7 @@ class EcraAgenda:
             self.periodo, self.categoria, self.texto = (anterior.periodo, anterior.categoria,
                                                         anterior.texto)
             self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
-            self.periodo_antes = anterior.periodo_antes
+            self.antes_da_pesquisa = anterior.antes_da_pesquisa
 
         self.titulo = theme.titulo(cfg, "", 32)
         self.subtitulo = theme.secundario(cfg, "", 14)
@@ -98,21 +99,35 @@ class EcraAgenda:
         self.pesquisar(e.control.value or "")
 
     def pesquisar(self, texto: str):
-        """A pesquisa procura em toda a agenda (de hoje em diante), por ordem cronológica.
-        Se depois se escolher um período, a pesquisa fica limitada a esse período.
-        Ao apagar o texto, volta-se ao período que estava antes."""
+        """A pesquisa procura em tudo: todas as datas (de hoje em diante) e todas as
+        categorias, por ordem cronológica. Se depois se tocar num período, categoria ou
+        Grátis, a pesquisa fica limitada a isso. Ao apagar o texto, voltam os filtros
+        de antes (se não tiverem sido mudados durante a pesquisa)."""
         texto = texto.strip()
-        if texto and not self.texto.strip() and self.periodo != "tudo":
-            self.periodo_antes, self.periodo = self.periodo, "tudo"
-        elif not texto and self.periodo == "tudo":
-            self.periodo = self.periodo_antes or "hoje"
+        if texto and not self.texto:
+            self.antes_da_pesquisa = (self.periodo, self.categoria, self.so_gratis)
+            self.periodo, self.categoria, self.so_gratis = "tudo", None, False
+        elif not texto and self.texto and self.antes_da_pesquisa:
+            self.periodo, self.categoria, self.so_gratis = self.antes_da_pesquisa
+            self.antes_da_pesquisa = None
         self.texto = texto
         self.limite = POR_PAGINA
         self.atualizar(redesenhar=True)
 
+    def _mudou_filtro(self):
+        """Um filtro escolhido durante a pesquisa fica, mesmo depois de apagar o texto."""
+        if self.texto:
+            self.antes_da_pesquisa = None
+        self.limite = POR_PAGINA
+
+    def limpar_filtros(self, e=None):
+        self.categoria, self.so_gratis, self.periodo = None, False, "tudo"
+        self._mudou_filtro()
+        self.atualizar(redesenhar=True)
+
     def _escolher_periodo(self, periodo: str):
         self.periodo = periodo
-        self.limite = POR_PAGINA
+        self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
     def _abrir_calendario(self, e=None):
@@ -127,7 +142,7 @@ class EcraAgenda:
     def escolher_datas(self, inicio: date, fim: date):
         self.datas = (inicio, max(inicio, fim))
         self.periodo = "datas"
-        self.limite = POR_PAGINA
+        self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
     def intervalo(self) -> tuple[datetime, datetime]:
@@ -140,12 +155,12 @@ class EcraAgenda:
 
     def _escolher_categoria(self, categoria: str | None):
         self.categoria = None if categoria == self.categoria else categoria
-        self.limite = POR_PAGINA
+        self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
     def _alternar_gratis(self, e=None):
         self.so_gratis = not self.so_gratis
-        self.limite = POR_PAGINA
+        self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
     def _ver_mais(self, e=None):
@@ -168,7 +183,7 @@ class EcraAgenda:
         agora = self.app.agora()
         if self.periodo == "datas" and self.datas:
             self.titulo.value = agenda.formatar_intervalo(*self.datas)
-        elif self.periodo == "tudo":
+        elif self.texto and self.periodo == "tudo":
             self.titulo.value = t("titulo_pesquisa", texto=self.texto)
         else:
             self.titulo.value = t(f"titulo_{self.periodo}", cidade=cfg.cidade)
@@ -217,9 +232,10 @@ class EcraAgenda:
             controlos += [cartao_esqueleto(self.app) for _ in range(4)]
         else:
             hoje = self.app.agora().date()
-            visiveis = self.eventos_visiveis()
             desde = self.intervalo()[0].date()
-            for dia, eventos in agenda.agrupar_por_dia(visiveis[: self.limite], desde):
+            no_fim = self.periodo == "tudo"  # exposições a decorrer no fim, não no topo
+            visiveis = agenda.ordem_da_lista(self.eventos_visiveis(), desde, no_fim)
+            for dia, eventos in agenda.agrupar_por_dia(visiveis[: self.limite], desde, no_fim):
                 controlos.append(cabecalho_dia(self.app, dia, hoje))
                 controlos.extend(cartao_evento(self.app, ev, hoje) for ev in eventos)
             if len(visiveis) > self.limite:
@@ -231,6 +247,12 @@ class EcraAgenda:
                 ))
             if not visiveis:
                 controlos.append(mensagem_vazia(self.app, t("sem_eventos")))
+                if self.categoria or self.so_gratis or self.periodo != "tudo":
+                    controlos.append(ft.Container(
+                        theme.botao(self.app.config, t("limpar_filtros"),
+                                    ft.Icons.FILTER_ALT_OFF, on_click=self.limpar_filtros),
+                        alignment=ft.Alignment.CENTER,
+                    ))
         self.lista.controls = controlos
 
         if redesenhar:
