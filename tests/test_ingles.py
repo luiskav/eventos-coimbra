@@ -76,8 +76,9 @@ def test_seletor_muda_a_lingua_e_guarda(config, eventos):
     assert "This weekend" in textos(novo.cabecalho)
     assert novo.pesquisa.hint_text == "Search events or venues"
     assert pagina.locale_configuration.current_locale.language_code == "en"
-    barra = pagina.views[0].navigation_bar
-    assert [d.label for d in barra.destinations] == ["Events", "My events", "My spots", "About"]
+    barra = pagina.views[0].bottom_appbar
+    assert [item.content.controls[1].value for item in barra.content.controls] == \
+        ["Events", "My events", "My spots", "About"]
 
 
 def test_arranque_usa_a_lingua_guardada(config, eventos):

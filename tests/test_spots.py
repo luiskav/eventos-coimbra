@@ -69,10 +69,13 @@ def test_ecra_do_evento_tem_seguir_spot_e_barra_com_4_separadores(config):
     app, _ = criar_app(config, [ev])
     app.abrir_evento(ev)
     assert "Seguir spot" in textos(app.page.views[-1])
-    barra = app.page.views[0].navigation_bar
-    assert [d.label for d in barra.destinations] == \
+    itens = app.page.views[0].bottom_appbar.content.controls
+    textos_barra = [item.content.controls[1] for item in itens]
+    assert [x.value for x in textos_barra] == \
         ["Agenda", "Os meus eventos", "Os meus spots", "Sobre"]
-    assert barra.indicator_color == config.cor_destaque
-    assert isinstance(barra.destinations[0].selected_icon, ft.Icon)
-    assert barra.destinations[0].selected_icon.color == config.cor_fundo
+    assert all(x.text_align == ft.TextAlign.CENTER for x in textos_barra)  # centrados
+    escolhido = itens[0].content.controls[0]  # Agenda: ícone escuro sobre o amarelo
+    assert escolhido.bgcolor == config.cor_destaque
+    assert escolhido.content.color == config.cor_fundo
+    assert itens[1].content.controls[0].bgcolor is None
     assert AGORA  # (importado para o mesmo dia dos outros testes)

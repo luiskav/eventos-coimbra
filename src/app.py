@@ -38,13 +38,21 @@ ROTAS = {"agenda": "/", "favoritos": "/favoritos", "spots": "/spots", "sobre": "
 
 
 
-def _destino(cfg, icone, icone_escolhido, rotulo: str) -> ft.NavigationBarDestination:
-    """Separador da barra de baixo: o escolhido tem ícone escuro sobre o amarelo."""
-    return ft.NavigationBarDestination(
-        icon=ft.Icon(icone, color=cfg.cor_texto_2),
-        selected_icon=ft.Icon(icone_escolhido, color=cfg.cor_fundo),
-        label=rotulo,
-    )
+# Separadores da barra de baixo: (ícone, ícone escolhido, texto)
+ICONES_BARRA = [
+    (ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH, "nav_agenda"),
+    (ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE, "nav_favoritos"),
+    (ft.Icons.PLACE_OUTLINED, ft.Icons.PLACE, "nav_spots"),
+    (ft.Icons.INFO_OUTLINE, ft.Icons.INFO, "nav_sobre"),
+]
+
+
+class _Escolha:
+    """Imita o evento da NavigationBar (e.control.selected_index)."""
+
+    def __init__(self, indice: int):
+        self.control = type("Separador", (), {"selected_index": indice})()
+
 
 class App:
     def __init__(self, page: ft.Page, config: Config | None = None,
@@ -258,23 +266,42 @@ class App:
             route=ROTAS[nome],
             bgcolor=cfg.cor_fundo,
             controls=[ft.SafeArea(content=conteudo, expand=True)],
-            navigation_bar=ft.NavigationBar(
-                bgcolor=cfg.cor_superficie,
-                # o separador escolhido fica com o amarelo das pílulas (bem visível)
-                indicator_color=cfg.cor_destaque,
-                elevation=0,
-                selected_index=self.separador,
-                on_change=self._ao_mudar_separador,
-                destinations=[
-                    _destino(cfg, ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH,
-                             t("nav_agenda")),
-                    _destino(cfg, ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE,
-                             t("nav_favoritos")),
-                    _destino(cfg, ft.Icons.PLACE_OUTLINED, ft.Icons.PLACE, t("nav_spots")),
-                    _destino(cfg, ft.Icons.INFO_OUTLINE, ft.Icons.INFO, t("nav_sobre")),
-                ],
-            ),
+            bottom_appbar=self.barra_de_baixo(),
             padding=0,
+        )
+
+    def barra_de_baixo(self) -> ft.BottomAppBar:
+        """Barra feita à medida (a NavigationBar alinhava à esquerda os textos em 2
+        linhas, como "Os meus eventos"). O separador escolhido tem o ícone escuro
+        sobre o amarelo das pílulas; os textos ficam sempre centrados."""
+        cfg = self.config
+        itens = []
+        for indice, (icone, icone_escolhido, chave) in enumerate(ICONES_BARRA):
+            escolhido = indice == self.separador
+            itens.append(ft.Container(
+                content=ft.Column([
+                    ft.Container(
+                        ft.Icon(icone_escolhido if escolhido else icone, size=24,
+                                color=cfg.cor_fundo if escolhido else cfg.cor_texto_2),
+                        bgcolor=cfg.cor_destaque if escolhido else None,
+                        border_radius=16, width=60, height=32,
+                        alignment=ft.Alignment.CENTER,
+                    ),
+                    ft.Text(t(chave), size=12, max_lines=2, text_align=ft.TextAlign.CENTER,
+                            color=cfg.cor_texto if escolhido else cfg.cor_texto_2,
+                            weight=ft.FontWeight.W_600 if escolhido else None),
+                ], spacing=4, tight=True,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                expand=1,
+                alignment=ft.Alignment.TOP_CENTER,
+                on_click=lambda e, i=indice: self._ao_mudar_separador(_Escolha(i)),
+                data=indice,
+            ))
+        return ft.BottomAppBar(
+            content=ft.Row(itens, spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
+            bgcolor=cfg.cor_superficie,
+            height=84,
+            padding=ft.Padding.only(left=4, right=4, top=10, bottom=6),
         )
 
     def construir_vistas(self) -> list[ft.View]:
