@@ -63,9 +63,10 @@ def construir(app, evento: Evento) -> ft.View:
                         url=agenda.url_mapa(evento, cfg.cidade)),
             theme.botao(cfg, t("calendario"), ft.Icons.EVENT_AVAILABLE,
                         url=agenda.url_calendario(evento, cfg.cidade)),
+        ] + ([
             theme.botao(cfg, t("partilhar"), ft.Icons.SHARE,
                         on_click=lambda e: app.pedir_partilha(evento)),
-        ],
+        ] if cfg.ativo("partilha") else []),
         wrap=True, spacing=8, run_spacing=8,
     ))
     conteudo.append(theme.secundario(cfg, t("confirma_fonte"), 12,

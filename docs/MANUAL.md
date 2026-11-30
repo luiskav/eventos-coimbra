@@ -83,3 +83,41 @@ A interface tem português e inglês; os eventos ficam sempre na língua origina
   `categorias_en`, `slogan_en`, `texto_sobre_en` e `frases_sobre_en`.
 - As páginas legais em inglês são `docs/privacy.md` e `docs/terms.md`
   (publicadas como privacy.html e terms.html).
+
+## 6. Mudar a app sem nova versão na Play Store (configuração remota)
+
+O site publica `https://myowncity.net/config-remoto.json`, feito a partir do
+`src/conf/config.json` (e do `temas/coimbra/config.json`, que tem de ser igual).
+A app Android lê-o ao arrancar e guarda uma cópia. Basta mudar o config.json no
+GitHub e fazer o merge: o site publica-se e as apps instaladas apanham a mudança
+da próxima vez que abrirem.
+
+O que se pode mudar assim:
+
+| Campo | Para quê |
+|---|---|
+| `slogan`, `texto_sobre`, `frases_sobre` (e `_en`) | Textos do Sobre e frase do arranque |
+| `marca`, `contacto`, `url_sugerir`, `url_site` | Marca, email, formulário, site |
+| `categorias`, `categorias_en`, `cores_categorias` | Botões das categorias (a ordem do ficheiro é a ordem dos botões) |
+| `periodo_inicial` | `hoje`, `fim_de_semana` ou `tudo` |
+| `por_pagina` | Eventos antes do "Ver mais" (10 a 200) |
+| `dias_agenda` | Até quantos dias a app vai buscar eventos (1 a 365) |
+| `aviso` | Faixa no topo da agenda (ver exemplo) |
+| `versao_minima`, `url_loja` | Abaixo desta versão, a app mostra "Há uma nova versão" com o link da loja |
+| `funcionalidades` | Ligar/desligar `gratis`, `sugerir` e `partilha` (`true`/`false`) |
+
+Exemplo de aviso (para desligar: `"aviso": {}`):
+
+```json
+"aviso": {
+  "texto": "Queima das Fitas: vê a programação completa",
+  "texto_en": "Queima das Fitas: see the full programme",
+  "link": "https://myowncity.net/agenda.html",
+  "desde": "2027-05-01",
+  "ate": "2027-05-10"
+}
+```
+
+Regras: links só com `https://`; datas no formato `AAAA-MM-DD`. Um valor errado é
+ignorado (a app fica com o que já tinha), por isso um engano não a deixa em branco.
+O nome, as cores do tema, as letras e a versão **nunca** vêm deste ficheiro.

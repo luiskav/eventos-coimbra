@@ -48,6 +48,13 @@ PADRAO: dict = {
     "slogan_en": "",
     "texto_sobre_en": "",
     "frases_sobre_en": [],
+    # Configuração remota (ver remoto.py): o que muda sem nova versão da app
+    "periodo_inicial": "hoje",  # hoje, fim_de_semana ou tudo
+    "por_pagina": 60,  # eventos antes do "Ver mais"
+    "aviso": {},  # faixa no topo: {"texto", "texto_en", "link", "desde", "ate"}
+    "versao_minima": "",  # abaixo desta, a app Android sugere atualizar
+    "url_loja": "",  # link da app na Play Store
+    "funcionalidades": {},  # interruptores: {"gratis": true, "sugerir": true, "partilha": true}
 }
 
 
@@ -81,6 +88,12 @@ class Config:
     slogan_en: str = ""
     texto_sobre_en: str = ""
     frases_sobre_en: list[str] = field(default_factory=list)
+    periodo_inicial: str = "hoje"
+    por_pagina: int = 60
+    aviso: dict = field(default_factory=dict)
+    versao_minima: str = ""
+    url_loja: str = ""
+    funcionalidades: dict[str, bool] = field(default_factory=dict)
     supabase_url: str = ""
     supabase_anon_key: str = ""
 
@@ -91,6 +104,10 @@ class Config:
     def url_pagina(self, nome: str) -> str:
         """Ex.: url_pagina('privacidade') -> https://.../privacidade.html"""
         return f"{self.url_site.rstrip('/')}/{nome}.html" if self.url_site else ""
+
+    def ativo(self, funcionalidade: str) -> bool:
+        """Interruptores da configuração remota (por omissão, tudo ligado)."""
+        return self.funcionalidades.get(funcionalidade, True) is not False
 
     def rotulo_categoria(self, codigo: str) -> str:
         return self.categorias_idioma().get(codigo, codigo.capitalize())

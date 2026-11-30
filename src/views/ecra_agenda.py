@@ -13,6 +13,7 @@ import flet as ft
 
 import agenda
 import i18n
+import remoto
 import theme
 from i18n import t
 from views.componentes import cabecalho_dia, cartao_esqueleto, cartao_evento, mensagem_vazia
@@ -22,22 +23,27 @@ POR_PAGINA = 60  # cartões desenhados de cada vez; "Ver mais" mostra os seguint
 
 class EcraAgenda:
     def __init__(self, app, anterior: "EcraAgenda | None" = None):
-        """anterior: o ecrã antes de mudar de língua (mantém os filtros escolhidos)."""
+        """anterior: o ecrã antes de mudar de língua ou de chegar a configuração remota
+        (mantém os filtros; no 2.º caso, só se a pessoa já tiver mexido neles)."""
         self.app = app
         cfg = app.config
-        self.periodo = "hoje"
+        self.periodo = cfg.periodo_inicial if cfg.periodo_inicial in agenda.PERIODOS else "hoje"
         self.categoria: str | None = None
         self.texto = ""
         # filtros de antes da pesquisa (período, categoria, grátis), repostos ao apagar o texto
         self.antes_da_pesquisa: tuple | None = None
         self.so_gratis = False  # ideia 2 do Palcus
-        self.limite = POR_PAGINA
+        self.limite = self.por_pagina
         self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
+        self.mexido = False  # a pessoa já escolheu filtros ou pesquisou
         if anterior is not None:
             self.periodo, self.categoria, self.texto = (anterior.periodo, anterior.categoria,
                                                         anterior.texto)
             self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
             self.antes_da_pesquisa = anterior.antes_da_pesquisa
+            self.mexido = True
+        if not cfg.ativo("gratis"):
+            self.so_gratis = False
 
         self.titulo = theme.titulo(cfg, "", 32)
         self.subtitulo = theme.secundario(cfg, "", 14)
@@ -98,12 +104,17 @@ class EcraAgenda:
     def _ao_pesquisar(self, e):
         self.pesquisar(e.control.value or "")
 
+    @property
+    def por_pagina(self) -> int:
+        return self.app.config.por_pagina or POR_PAGINA
+
     def pesquisar(self, texto: str):
         """A pesquisa procura em tudo: todas as datas (de hoje em diante) e todas as
         categorias, por ordem cronológica. Se depois se tocar num período, categoria ou
         Grátis, a pesquisa fica limitada a isso. Ao apagar o texto, voltam os filtros
         de antes (se não tiverem sido mudados durante a pesquisa)."""
         texto = texto.strip()
+        self.mexido = True
         if texto and not self.texto:
             self.antes_da_pesquisa = (self.periodo, self.categoria, self.so_gratis)
             self.periodo, self.categoria, self.so_gratis = "tudo", None, False
@@ -111,14 +122,15 @@ class EcraAgenda:
             self.periodo, self.categoria, self.so_gratis = self.antes_da_pesquisa
             self.antes_da_pesquisa = None
         self.texto = texto
-        self.limite = POR_PAGINA
+        self.limite = self.por_pagina
         self.atualizar(redesenhar=True)
 
     def _mudou_filtro(self):
         """Um filtro escolhido durante a pesquisa fica, mesmo depois de apagar o texto."""
+        self.mexido = True
         if self.texto:
             self.antes_da_pesquisa = None
-        self.limite = POR_PAGINA
+        self.limite = self.por_pagina
 
     def limpar_filtros(self, e=None):
         self.categoria, self.so_gratis, self.periodo = None, False, "tudo"
@@ -164,7 +176,7 @@ class EcraAgenda:
         self.atualizar(redesenhar=True)
 
     def _ver_mais(self, e=None):
-        self.limite += POR_PAGINA
+        self.limite += self.por_pagina
         self.atualizar(redesenhar=True)
 
     # ----- desenho -----
@@ -204,10 +216,10 @@ class EcraAgenda:
                          self.periodo == "datas", icone=ft.Icons.CALENDAR_MONTH,
                          on_click=self._abrir_calendario)
         ]
-        self.linha_categorias.controls = [
+        self.linha_categorias.controls = ([
             theme.pilula(cfg, t("gratis"), self.so_gratis, icone=ft.Icons.MONEY_OFF,
                          on_click=self._alternar_gratis)
-        ] + [
+        ] if cfg.ativo("gratis") else []) + [
             theme.pilula(cfg, rotulo, codigo == self.categoria,
                          icone=theme.icone_categoria(codigo),
                          on_click=lambda e, c=codigo: self._escolher_categoria(c))
@@ -226,7 +238,7 @@ class EcraAgenda:
 
     def atualizar(self, redesenhar: bool = False):
         self._desenhar_cabecalho()
-        controlos: list[ft.Control] = [self.cabecalho]
+        controlos: list[ft.Control] = [self.cabecalho, *self._faixas()]
 
         if self.app.a_carregar and not self.app.eventos:
             controlos += [cartao_esqueleto(self.app) for _ in range(4)]
@@ -257,6 +269,34 @@ class EcraAgenda:
 
         if redesenhar:
             self.app.redesenhar()
+
+
+    def _faixas(self) -> list[ft.Control]:
+        """Faixas da configuração remota: nova versão (só na app) e aviso do momento."""
+        cfg, faixas = self.app.config, []
+        if not self.app.e_site() and remoto.precisa_atualizar(cfg.versao, cfg.versao_minima):
+            faixas.append(_faixa(cfg, ft.Icons.SYSTEM_UPDATE, t("nova_versao"), cfg.url_loja))
+        aviso = remoto.aviso_ativo(cfg, self.app.agora().date(), i18n.idioma())
+        if aviso:
+            faixas.append(_faixa(cfg, ft.Icons.CAMPAIGN, *aviso))
+        return faixas
+
+
+def _faixa(cfg, icone, texto: str, link: str = "") -> ft.Control:
+    conteudo = [ft.Icon(icone, size=20, color=cfg.cor_destaque),
+                ft.Text(texto, size=14, color=cfg.cor_texto, expand=True)]
+    if link:
+        conteudo.append(ft.Icon(ft.Icons.CHEVRON_RIGHT, size=20, color=cfg.cor_texto_2))
+    return ft.Container(
+        content=ft.Row(conteudo, spacing=10),
+        bgcolor=cfg.cor_superficie_2,
+        border=ft.Border.all(1, ft.Colors.with_opacity(0.4, cfg.cor_destaque)),
+        border_radius=14,
+        padding=ft.Padding.symmetric(horizontal=14, vertical=12),
+        margin=ft.Margin.symmetric(horizontal=16, vertical=4),
+        url=link or None,
+        ink=bool(link),
+    )
 
 
 def _dia(valor) -> date:
