@@ -78,7 +78,7 @@ def test_seletor_muda_a_lingua_e_guarda(config, eventos):
     assert pagina.locale_configuration.current_locale.language_code == "en"
     barra = pagina.views[0].bottom_appbar
     assert [item.content.controls[1].value for item in barra.content.controls] == \
-        ["Events", "My events", "My spots", "About"]
+        ["Events", "Saved", "Spots", "About"]
 
 
 def test_arranque_usa_a_lingua_guardada(config, eventos):
