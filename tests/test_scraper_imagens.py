@@ -81,3 +81,41 @@ def test_fonte_imagens_so_preenche_as_imagens(monkeypatch):
                         lambda armazem, cliente: chamadas.append(armazem) or 0)
     assert run.main(["--fonte", "imagens"]) == 0
     assert chamadas == ["armazem"]
+
+
+def test_ticketline_deduz_o_cartaz_pelo_link():
+    url = "http://www.ticketline.pt/evento/pedro-abrunhosa-103581"
+    assert imagens.imagem_pelo_link(url) == \
+        "https://info.ticketline.pt/images/Espectaculos/103581/cartaz.jpg"
+    achadas = imagens.procurar([{"id": 1, "url": url}], lambda u: 1 / 0, pausa=0,
+                               existe=lambda u: True)
+    assert achadas[1].endswith("/103581/cartaz.jpg")
+    assert imagens.procurar([{"id": 1, "url": url}], lambda u: "", pausa=0,
+                            existe=lambda u: False) == {}
+
+
+def test_cartaz_sem_og_image_magazine_hd():
+    html = ('<html><body><img src="/img/logo.png">'
+            '<img src="/filme/images/posters/verity.jpg"></body></html>')
+    assert imagens.imagem_da_pagina(html, "https://www.magazine-hd.com/filme/verity") == \
+        "https://www.magazine-hd.com/filme/images/posters/verity.jpg"
+
+
+def test_og_generica_passa_para_a_imagem_do_conteudo_fbb():
+    def pagina(n):
+        return ('<html><head><meta property="og:image" '
+                'content="https://agenda.fbb.pt/wp-content/uploads/2019/05/fbb-34.jpg"></head>'
+                f'<body><main><img src="/wp-content/uploads/2026/11/evento-{n}.jpg">'
+                '</main></body></html>')
+
+    eventos = [{"id": n, "url": f"https://agenda.fbb.pt/eventos/e{n}/"} for n in (1, 2, 3)]
+    achadas = imagens.procurar(eventos, lambda u: pagina(u[-2]), pausa=0)
+    assert achadas == {n: f"https://agenda.fbb.pt/wp-content/uploads/2026/11/evento-{n}.jpg"
+                       for n in (1, 2, 3)}
+
+
+def test_nao_abre_pdfs():
+    abertas = []
+    imagens.procurar([{"id": 1, "url": "https://www.coimbra.pt/x/Programacao_Natal.pdf"}],
+                     lambda u: abertas.append(u) or "", pausa=0)
+    assert abertas == []
