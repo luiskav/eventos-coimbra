@@ -139,6 +139,27 @@ class Armazem:
             ))
         return len({linha["chave"] for linha in a_gravar} - existentes)
 
+    def eventos_sem_imagem(self, agora: datetime | None = None) -> list[dict]:
+        """Eventos atuais (de todas as fontes) sem imagem e com link (ver imagens.py)."""
+        agora = agora or datetime.now(UTC)
+        desde = agora.strftime("%Y-%m-%dT%H:%M:%SZ")
+        resposta = self._verificar(self.cliente.get(
+            "/events",
+            params={"select": "id,url",
+                    "or": f"(permanente.is.true,inicio.gte.{desde},fim.gte.{desde})",
+                    "imagem": "is.null", "url": "not.is.null",
+                    "order": "inicio.asc"},
+        ))
+        return [linha for linha in resposta.json() if linha.get("url")]
+
+    def definir_imagem(self, id_evento: int, imagem: str) -> None:
+        """Só grava se o evento continuar sem imagem (nunca substitui uma existente)."""
+        self._verificar(self.cliente.patch(
+            "/events",
+            params={"id": f"eq.{int(id_evento)}", "imagem": "is.null"},
+            json={"imagem": imagem}, headers={"Prefer": "return=minimal"},
+        ))
+
     def registar_execucao(self, registo: dict) -> None:
         self._verificar(self.cliente.post(
             "/scrape_runs", json=[registo], headers={"Prefer": "return=minimal"},

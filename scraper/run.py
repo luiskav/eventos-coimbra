@@ -8,6 +8,8 @@ Uso:
         # nem sequer chama o Claude: usa a resposta guardada em tests/fixtures/exemplo.json
   python -m scraper.run --fonte manual --ensaio
         # fonte do tipo "folha" (Google Sheet): lê tests/fixtures/manual.csv, sem Claude
+  python -m scraper.run --fonte imagens
+        # só vai buscar as imagens em falta (og:image) dos eventos atuais; sem Claude
 """
 
 import argparse
@@ -21,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from scraper import extract, fetch, folha, modalidades
+from scraper import extract, fetch, folha, imagens, modalidades
 from scraper.models import validar_eventos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -190,6 +192,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.offline and not args.ensaio:
         parser.error("--offline só pode ser usado com --ensaio")
 
+    if args.fonte == "imagens":  # só preencher as imagens em falta (sem Claude, sem fontes)
+        if args.ensaio:
+            parser.error("--fonte imagens grava no Supabase; não usar com --ensaio")
+        from scraper.store import Armazem
+
+        armazem = Armazem(os.environ.get("SUPABASE_URL", ""),
+                          os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+        with fetch.novo_cliente() as cliente_http:
+            imagens.preencher_em_falta(armazem, cliente_http)
+        return 0
+
     cidade, fontes = carregar_fontes(args.fontes)
     if args.fonte:
         fontes = [f for f in fontes if f["id"] == args.fonte]
@@ -232,6 +245,12 @@ def main(argv: list[str] | None = None) -> int:
                     except Exception:
                         continue
                 armazem.registar_execucao(registo)
+
+        if armazem is not None:  # no fim: imagens em falta (eventos antigos e novos)
+            try:
+                imagens.preencher_em_falta(armazem, cliente_http)
+            except Exception as erro:  # nunca faz falhar a execução
+                print(f"[imagens] ERRO: {erro}")
 
     return 1 if falhas == len(fontes) else 0
 
