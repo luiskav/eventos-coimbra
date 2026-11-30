@@ -16,7 +16,13 @@ import i18n
 import remoto
 import theme
 from i18n import t
-from views.componentes import cabecalho_dia, cartao_esqueleto, cartao_evento, mensagem_vazia
+from views.componentes import (
+    cabecalho_dia,
+    cartao_esqueleto,
+    cartao_evento,
+    grelha,
+    mensagem_vazia,
+)
 
 POR_PAGINA = 60  # cartões desenhados de cada vez; "Ver mais" mostra os seguintes
 
@@ -241,7 +247,7 @@ class EcraAgenda:
         controlos: list[ft.Control] = [self.cabecalho, *self._faixas()]
 
         if self.app.a_carregar and not self.app.eventos:
-            controlos += [cartao_esqueleto(self.app) for _ in range(4)]
+            controlos.append(grelha([cartao_esqueleto(self.app) for _ in range(6)]))
         else:
             hoje = self.app.agora().date()
             desde = self.intervalo()[0].date()
@@ -249,7 +255,7 @@ class EcraAgenda:
             visiveis = agenda.ordem_da_lista(self.eventos_visiveis(), desde, no_fim)
             for dia, eventos in agenda.agrupar_por_dia(visiveis[: self.limite], desde, no_fim):
                 controlos.append(cabecalho_dia(self.app, dia, hoje))
-                controlos.extend(cartao_evento(self.app, ev, hoje) for ev in eventos)
+                controlos.append(grelha([cartao_evento(self.app, ev, hoje) for ev in eventos]))
             if len(visiveis) > self.limite:
                 controlos.append(ft.Container(
                     theme.botao(self.app.config, t("ver_mais", n=len(visiveis) - self.limite),

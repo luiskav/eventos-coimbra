@@ -4,7 +4,7 @@ import flet as ft
 
 import theme
 from i18n import t
-from views.componentes import cartao_evento, mensagem_vazia
+from views.componentes import cartao_evento, grelha, mensagem_vazia
 
 
 def construir(app) -> ft.Control:
@@ -27,7 +27,7 @@ def construir(app) -> ft.Control:
             ),
         ], expand=True)
     return ft.ListView(
-        [cabecalho] + [cartao_evento(app, ev, hoje, mostrar_dia=True) for ev in eventos],
+        [cabecalho, grelha([cartao_evento(app, ev, hoje, mostrar_dia=True) for ev in eventos])],
         expand=True,
         padding=ft.Padding.only(bottom=24),
     )

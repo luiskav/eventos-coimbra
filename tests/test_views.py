@@ -11,6 +11,7 @@ import flet as ft
 
 from app import App
 from data import FonteDados
+from tests.conftest import fazer_evento
 from tests.test_favoritos import ArmazenamentoFalso
 from views import ecra_evento, ecra_favoritos, ecra_sobre
 from views.ecra_agenda import EcraAgenda
@@ -147,7 +148,23 @@ def test_arranque_e_esqueletos(config):
     app, _ = criar_app(config, [])
     app.a_carregar = True
     app.ecra_agenda.atualizar()
-    assert len(app.ecra_agenda.lista.controls) == 1 + 4  # cabeçalho + 4 cartões cinzentos
+    controlos = app.ecra_agenda.lista.controls
+    assert len(controlos) == 2  # cabeçalho + grelha de cartões cinzentos
+    assert len(controlos[1].content.controls) == 6
+
+
+def test_cartoes_em_grelha_lado_a_lado_no_pc(config):
+    from views.componentes import COLUNAS_GRELHA
+
+    eventos = [fazer_evento(i, f"Evento {i}", AGORA.replace(hour=20, tzinfo=UTC))
+               for i in range(1, 4)]
+    app, _ = criar_app(config, eventos)
+    grelhas = [c for c in app.ecra_agenda.lista.controls
+               if isinstance(getattr(c, "content", None), ft.ResponsiveRow)]
+    assert len(grelhas) == 1
+    cartoes = grelhas[0].content.controls
+    assert len(cartoes) == 3 and all(c.col == COLUNAS_GRELHA for c in cartoes)
+    assert COLUNAS_GRELHA["xs"] == 12 and COLUNAS_GRELHA["lg"] == 4  # 1 no telemóvel, 3 no PC
 
 
 def test_ver_mais(config):
