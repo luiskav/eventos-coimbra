@@ -15,9 +15,9 @@ from scraper.normalize import normalizar
 
 LISBOA = ZoneInfo("Europe/Lisbon")
 CATEGORIAS = ("musica", "teatro", "exposicao", "desporto", "academico", "familia", "feira",
-              "cinema", "outro")
+              "cinema", "gastronomia", "outro")
 Categoria = Literal["musica", "teatro", "exposicao", "desporto", "academico", "familia",
-                    "feira", "cinema", "outro"]
+                    "feira", "cinema", "gastronomia", "outro"]
 
 # Nomes que aparecem nas fontes (já normalizados) -> categoria da app
 SINONIMOS_CATEGORIAS = {
@@ -26,6 +26,9 @@ SINONIMOS_CATEGORIAS = {
     "workshops": "academico", "palestra": "academico", "seminario": "academico",
     "oficina": "academico", "debate": "academico", "apresentacao": "academico",
     "filme": "cinema", "filmes": "cinema", "cineclube": "cinema",
+    "comida": "gastronomia", "vinho": "gastronomia", "vinhos": "gastronomia",
+    "gastronomico": "gastronomia", "enogastronomia": "gastronomia",
+    "culinaria": "gastronomia", "degustacao": "gastronomia", "food & drink": "gastronomia",
 }
 
 

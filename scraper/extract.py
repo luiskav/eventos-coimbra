@@ -9,7 +9,7 @@ from dataclasses import dataclass
 MODELO = "claude-haiku-5-5"
 
 CATEGORIAS = ["musica", "teatro", "exposicao", "desporto", "academico", "familia", "feira",
-              "cinema", "outro"]
+              "cinema", "gastronomia", "outro"]
 
 FERRAMENTA = {
     "name": "guardar_eventos",
@@ -72,6 +72,8 @@ Regras:
 - Se um evento tiver várias sessões em dias diferentes, cria um evento por sessão.
 - Se só houver data sem hora, usa 00:00.
 - Em eventos de desporto, preenche sempre "modalidade" quando houver pistas.
+- Usa "gastronomia" para provas de vinho, jantares temáticos ou vínicos, festivais e
+  mostras gastronómicas, mercados de produtores e oficinas de culinária.
 - Os links aparecem no texto como [link: URL] e as imagens como [imagem: URL].
 
 Texto da página:
