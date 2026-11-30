@@ -17,6 +17,7 @@ para nunca impedir a publicação do site.
 import base64
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -194,7 +195,36 @@ def main(argv: list[str]) -> int:
     cname = escrever_cname(caminho.parent)
     if cname:
         print(f"gerado: {cname}")
+    n = juntar_estatisticas(caminho.parent)
+    if n:
+        print(f"estatísticas: Cloudflare Web Analytics em {n} páginas")
     return 0
+
+
+def snippet_estatisticas(token: str) -> str:
+    """Cloudflare Web Analytics: sem cookies nem dados pessoais (não precisa de aviso de
+    consentimento). spa=true conta também as mudanças de ecrã dentro da app."""
+    beacon = json.dumps({"token": token, "spa": True})
+    return ("<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+            f"data-cf-beacon='{beacon}'></script>")
+
+
+def juntar_estatisticas(pasta: Path, token: str | None = None) -> int:
+    """Põe o script das estatísticas em todas as páginas .html do site (app, agenda,
+    eventos, páginas legais). Sem token no config.json não faz nada."""
+    if token is None:
+        cfg = json.loads((RAIZ / "src" / "conf" / "config.json").read_text(encoding="utf-8"))
+        token = cfg.get("cloudflare_analytics", "")
+    if not token or not re.fullmatch(r"[0-9a-fA-F]{32}", token):
+        return 0
+    script, feitas = snippet_estatisticas(token), 0
+    for pagina in pasta.rglob("*.html"):
+        texto = pagina.read_text(encoding="utf-8")
+        if "cloudflareinsights.com" in texto or "</head>" not in texto:
+            continue
+        pagina.write_text(texto.replace("</head>", f"{script}\n</head>", 1), encoding="utf-8")
+        feitas += 1
+    return feitas
 
 
 def copiar_assets(pasta: Path) -> list[Path]:

@@ -18,7 +18,7 @@ from config import Config
 
 NOME_FICHEIRO = "config-remoto.json"
 CHAVE_CACHE = "eventos.config_remoto"
-PERIODOS_VALIDOS = ("hoje", "fim_de_semana", "tudo")
+PERIODOS_VALIDOS = ("hoje", "amanha", "fim_de_semana", "tudo")
 FUNCIONALIDADES = ("gratis", "sugerir", "partilha")
 
 _TEXTO = "texto"

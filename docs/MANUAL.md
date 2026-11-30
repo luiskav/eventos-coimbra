@@ -121,3 +121,16 @@ Exemplo de aviso (para desligar: `"aviso": {}`):
 Regras: links só com `https://`; datas no formato `AAAA-MM-DD`. Um valor errado é
 ignorado (a app fica com o que já tinha), por isso um engano não a deixa em branco.
 O nome, as cores do tema, as letras e a versão **nunca** vêm deste ficheiro.
+
+## 7. Estatísticas do site (Cloudflare Web Analytics)
+
+1. No Cloudflare: **Analytics & Logs → Web Analytics → Add a site** → `myowncity.net`.
+2. Escolhe a opção do **JS snippet** e copia só o **token** (32 letras e números, o valor
+   de `"token"` dentro do código que aparece).
+3. No `src/conf/config.json` **e** no `temas/coimbra/config.json`, preenche
+   `"cloudflare_analytics": "o-teu-token"` e faz o merge.
+
+O deploy põe o script em todas as páginas do site (app, agenda, eventos e páginas
+legais). Não usa cookies, por isso não é preciso aviso de consentimento; a política de
+privacidade já o menciona. Para desligar, deixa o campo vazio (`""`).
+Os números da app Android vêm da Play Console, não daqui.
