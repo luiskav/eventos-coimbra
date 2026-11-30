@@ -62,8 +62,8 @@ def mes(numero: int) -> str:
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": {
         # navegação
-        "nav_agenda": "Agenda", "nav_favoritos": "Os meus eventos",
-        "nav_spots": "Os meus spots", "nav_sobre": "Sobre",
+        "nav_agenda": "Agenda", "nav_favoritos": "Eventos",
+        "nav_spots": "Spots", "nav_sobre": "Sobre",
         # agenda
         "periodo_hoje": "Hoje", "periodo_amanha": "Amanhã",
         "periodo_fim_de_semana": "Fim de semana",
@@ -132,8 +132,8 @@ TEXTOS: dict[str, dict[str, str]] = {
         "a_preparar": "A preparar a agenda…",
     },
     "en": {
-        "nav_agenda": "Events", "nav_favoritos": "My events",
-        "nav_spots": "My spots", "nav_sobre": "About",
+        "nav_agenda": "Events", "nav_favoritos": "Saved",
+        "nav_spots": "Spots", "nav_sobre": "About",
         "periodo_hoje": "Today", "periodo_amanha": "Tomorrow",
         "periodo_fim_de_semana": "Weekend",
         "periodo_30_dias": "Next 30 days", "periodo_tudo": "All",

@@ -287,7 +287,8 @@ class App:
                         border_radius=16, width=60, height=32,
                         alignment=ft.Alignment.CENTER,
                     ),
-                    ft.Text(t(chave), size=12, max_lines=2, text_align=ft.TextAlign.CENTER,
+                    ft.Text(t(chave), size=12, max_lines=1, no_wrap=True,
+                            overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER,
                             color=cfg.cor_texto if escolhido else cfg.cor_texto_2,
                             weight=ft.FontWeight.W_600 if escolhido else None),
                 ], spacing=4, tight=True,
@@ -300,7 +301,7 @@ class App:
         return ft.BottomAppBar(
             content=ft.Row(itens, spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
             bgcolor=cfg.cor_superficie,
-            height=84,
+            height=76,
             padding=ft.Padding.only(left=4, right=4, top=10, bottom=6),
         )
 
