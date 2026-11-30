@@ -133,7 +133,11 @@ def test_mudar_separador_e_sobre(config, eventos):
         control = type("C", (), {"selected_index": 2})()
 
     app._ao_mudar_separador(E())
-    assert app.separador == 2 and pagina.views[0].navigation_bar.selected_index == 2
+    assert app.separador == 2
+    itens = pagina.views[0].bottom_appbar.content.controls
+    assert itens[2].content.controls[0].bgcolor == config.cor_destaque  # o escolhido
+    itens[0].on_click(None)  # tocar na barra muda de separador
+    assert app.separador == 0
     assert "Eventos Teste" in textos(ecra_sobre.construir(app))
 
 
