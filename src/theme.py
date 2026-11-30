@@ -17,6 +17,7 @@ ICONES_CATEGORIAS = {
     "familia": ft.Icons.FAMILY_RESTROOM,
     "feira": ft.Icons.STOREFRONT,
     "cinema": ft.Icons.MOVIE,
+    "gastronomia": ft.Icons.RESTAURANT,
     "outro": ft.Icons.EVENT,
 }
 

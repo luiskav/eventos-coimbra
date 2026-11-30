@@ -48,7 +48,7 @@ def _data_em_bloco(app, evento: Evento, hoje: date | None = None) -> ft.Control:
 # que não trazem imagem da origem. Categoria sem imagem própria (ex.: uma nova vinda
 # da configuração remota) usa a de "outro".
 CATEGORIAS_COM_IMAGEM = ("musica", "teatro", "exposicao", "desporto", "academico",
-                         "familia", "feira", "cinema", "outro")
+                         "familia", "feira", "cinema", "gastronomia", "outro")
 
 
 def imagem_categoria(categoria: str) -> str:

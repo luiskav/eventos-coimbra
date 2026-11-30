@@ -12,6 +12,7 @@
     "familia": "Família",
     "feira": "Feiras",
     "cinema": "Cinema",
+    "gastronomia": "Gastronomia",
     "outro": "Outros"
   },
   "cor_primaria": "#F9C441",
@@ -24,6 +25,7 @@
     "familia": "#F2B35E",
     "feira": "#C9A27E",
     "cinema": "#F28FB8",
+    "gastronomia": "#C5D86D",
     "outro": "#9AA4AE"
   },
   "logotipo": "logo.png",
@@ -55,6 +57,7 @@
     "familia": "Family",
     "feira": "Fairs",
     "cinema": "Cinema",
+    "gastronomia": "Food & drink",
     "outro": "Other"
   },
   "slogan_en": "Everything happening in Coimbra, in one place.",

@@ -117,3 +117,15 @@ def test_seo_usa_imagem_da_categoria():
         "https://myowncity.net/categorias/cinema.jpg"
     assert seo._imagem(cfg, {"categoria": "comedia"}).endswith("/categorias/outro.jpg")
     assert seo._imagem(cfg, {"imagem": "https://x.pt/a.jpg"}) == "https://x.pt/a.jpg"
+
+
+def test_gastronomia_e_categoria_da_app_e_do_scraper():
+    from scraper.models import CATEGORIAS, SINONIMOS_CATEGORIAS
+
+    cfg = json.loads((RAIZ / "src/conf/config.json").read_text(encoding="utf-8"))
+    assert cfg["categorias"]["gastronomia"] == "Gastronomia"
+    assert cfg["categorias_en"]["gastronomia"] == "Food & drink"
+    assert list(cfg["categorias"])[-1] == "outro"  # "Outros" continua em último
+    assert "gastronomia" in CATEGORIAS and SINONIMOS_CATEGORIAS["vinhos"] == "gastronomia"
+    sql = (RAIZ / "supabase/08_gastronomia.sql").read_text(encoding="utf-8")
+    assert "'gastronomia'" in sql
