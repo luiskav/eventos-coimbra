@@ -56,14 +56,52 @@ def imagem_categoria(categoria: str) -> str:
     return f"categorias/{codigo}.jpg"
 
 
-def imagem_evento(evento: Evento, altura: int) -> ft.Control:
-    """A imagem da origem; se não houver ou falhar a carregar, a da categoria."""
+def _fontes_da_imagem(cfg, evento: Evento) -> list[str]:
+    """Por ordem: a cópia no nosso site (feita no deploy; a única que o browser deixa
+    mostrar quando a origem não autoriza) e a original."""
+    if not evento.imagem:
+        return []
+    fontes = [evento.imagem]
+    if cfg.url_site:
+        fontes.insert(0, f"{cfg.url_site.rstrip('/')}/imagens/{evento.id}.jpg")
+    return fontes
+
+
+def _encadear(fontes: list[str], reserva: ft.Control, **medidas) -> ft.Control:
+    """Imagem que, se falhar, tenta a seguinte; no fim, a reserva."""
+    controlo = reserva
+    for src in reversed(fontes):
+        controlo = ft.Image(src=src, fit=ft.BoxFit.COVER, error_content=controlo, **medidas)
+    return controlo
+
+
+def imagem_evento(cfg, evento: Evento, altura: int) -> ft.Control:
+    """Imagem grande (ecrã do evento e grelha no PC): cópia, original ou a da categoria."""
     reserva = ft.Image(src=imagem_categoria(evento.categoria), height=altura,
                        fit=ft.BoxFit.COVER)
-    if not evento.imagem:
-        return reserva
-    return ft.Image(src=evento.imagem, height=altura, fit=ft.BoxFit.COVER,
-                    error_content=reserva)
+    return _encadear(_fontes_da_imagem(cfg, evento), reserva, height=altura)
+
+
+TAMANHO_MINIATURA = 72
+
+
+def _quadrado_categoria(cfg, categoria: str, lado: int) -> ft.Control:
+    cor = cfg.cor_categoria(categoria)
+    return ft.Container(
+        content=ft.Icon(theme.icone_categoria(categoria), size=lado * 0.45, color=cor),
+        width=lado, height=lado, bgcolor=ft.Colors.with_opacity(0.16, cor),
+        alignment=ft.Alignment.CENTER,
+    )
+
+
+def miniatura_evento(cfg, evento: Evento, lado: int = TAMANHO_MINIATURA) -> ft.Control:
+    """Quadrado pequeno do cartão no telemóvel: o cartaz ou, sem cartaz, o ícone
+    da categoria na sua cor (mais discreto do que uma imagem genérica grande)."""
+    imagem = _encadear(_fontes_da_imagem(cfg, evento),
+                       _quadrado_categoria(cfg, evento.categoria, lado),
+                       width=lado, height=lado)
+    return ft.Container(imagem, width=lado, height=lado, border_radius=14,
+                        clip_behavior=ft.ClipBehavior.ANTI_ALIAS)
 
 
 def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) -> ft.Control:
@@ -73,9 +111,10 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
     )
     favorito = app.favoritos.contem(evento.id)  # FASE 4
 
+    largo = app.ecra_largo()  # PC/tablet: grelha com imagem grande; telemóvel: miniatura
     corpo = ft.Row(
         [
-            _data_em_bloco(app, evento, hoje),
+            _data_em_bloco(app, evento, hoje) if largo else miniatura_evento(cfg, evento),
             ft.Column(
                 [
                     theme.etiqueta_categoria(cfg, evento.categoria),
@@ -97,9 +136,10 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
         spacing=14, vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
-    partes: list[ft.Control] = [imagem_evento(evento, 150)]
-    partes.append(ft.Container(corpo, padding=ft.Padding.only(left=14, top=14, right=4,
-                                                               bottom=14)))
+    partes: list[ft.Control] = [imagem_evento(cfg, evento, 150)] if largo else []
+    espaco = 14 if largo else 10
+    partes.append(ft.Container(corpo, padding=ft.Padding.only(
+        left=espaco, top=espaco, right=4, bottom=espaco)))
     return ft.Container(
         content=ft.Column(partes, spacing=0),
         bgcolor=cfg.cor_superficie,

@@ -36,7 +36,7 @@ def construir(app, evento: Evento) -> ft.View:
             padding=ft.Padding.symmetric(horizontal=14, vertical=10),
         ))
     conteudo.append(ft.Container(
-        imagem_evento(evento, 220),
+        imagem_evento(cfg, evento, 220),
         border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
     ))
     conteudo += [

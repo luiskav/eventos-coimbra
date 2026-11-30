@@ -74,6 +74,8 @@ class App:
         self._aplicar_locale()
         self.page.bgcolor = cfg.cor_fundo
         self.page.on_view_pop = self._ao_voltar
+        self.page.on_resize = self._ao_redimensionar
+        self._largo = self.ecra_largo()
         self.page.on_route_change = self._ao_mudar_rota
         rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
@@ -183,6 +185,22 @@ class App:
             await self.armazenamento.set(remoto.CHAVE_CACHE, json.dumps(dados))
         except Exception:
             pass
+
+    # Telemóvel (estreito): cartões com miniatura. A partir daqui (tablet, PC): grelha
+    # com imagem grande. Igual ao "md" da grelha (componentes.COLUNAS_GRELHA).
+    LARGURA_GRELHA = 768
+
+    def ecra_largo(self) -> bool:
+        largura = getattr(self.page, "width", None)
+        return isinstance(largura, int | float) and largura >= self.LARGURA_GRELHA
+
+    def _ao_redimensionar(self, e=None):
+        """Ao passar de estreito a largo (ou o contrário), redesenha os cartões."""
+        largo = self.ecra_largo()
+        if largo != getattr(self, "_largo", None):
+            self._largo = largo
+            if getattr(self, "ecra_agenda", None) is not None:
+                self.ecra_agenda.atualizar(redesenhar=True)
 
     def e_site(self) -> bool:
         return bool(getattr(self.page, "web", False)) or sys.platform == "emscripten"
