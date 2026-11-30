@@ -72,8 +72,9 @@ def test_ecra_do_evento_tem_seguir_spot_e_barra_com_4_separadores(config):
     itens = app.page.views[0].bottom_appbar.content.controls
     textos_barra = [item.content.controls[1] for item in itens]
     assert [x.value for x in textos_barra] == \
-        ["Agenda", "Os meus eventos", "Os meus spots", "Sobre"]
-    assert all(x.text_align == ft.TextAlign.CENTER for x in textos_barra)  # centrados
+        ["Agenda", "Eventos", "Spots", "Sobre"]
+    assert all(x.text_align == ft.TextAlign.CENTER and x.max_lines == 1  # centrados, 1 linha
+               for x in textos_barra)
     escolhido = itens[0].content.controls[0]  # Agenda: ícone escuro sobre o amarelo
     assert escolhido.bgcolor == config.cor_destaque
     assert escolhido.content.color == config.cor_fundo
