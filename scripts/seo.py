@@ -263,6 +263,7 @@ def gerar(pasta: Path, cfg: dict | None = None, eventos: list[dict] | None = Non
     if not cfg.get("url_site"):
         print("seo: sem url_site no config.json, nada a fazer")
         return []
+    copiar_imagens = eventos is None  # só no deploy a sério (nos testes não há rede)
     if eventos is None:
         seg = _segredos()
         try:
@@ -290,6 +291,14 @@ def gerar(pasta: Path, cfg: dict | None = None, eventos: list[dict] | None = Non
         (pasta / nome).write_text(conteudo, encoding="utf-8")
         feitos.append(pasta / nome)
     print(f"seo: {len(eventos)} eventos, {len(eventos)} páginas em evento/")
+    try:  # cópias das imagens no nosso domínio (no browser, as originais são bloqueadas)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import imagens
+
+        if copiar_imagens:
+            imagens.guardar(pasta, eventos)
+    except Exception as erro:
+        print(f"imagens: falhou ({erro})")
     return feitos
 
 

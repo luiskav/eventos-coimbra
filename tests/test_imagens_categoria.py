@@ -1,13 +1,21 @@
 """Imagem por categoria para os eventos que não trazem imagem da origem."""
+import io
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 import flet as ft
 
-from scripts import seo
+from scripts import imagens, seo
 from tests.conftest import fazer_evento
-from views.componentes import CATEGORIAS_COM_IMAGEM, imagem_categoria, imagem_evento
+from views.componentes import (
+    CATEGORIAS_COM_IMAGEM,
+    cartao_evento,
+    imagem_categoria,
+    imagem_evento,
+    miniatura_evento,
+)
 
 RAIZ = Path(__file__).resolve().parents[1]
 QUANDO = datetime(2026, 12, 5, 21, 0, tzinfo=UTC)
@@ -19,9 +27,9 @@ def test_todas_as_categorias_tem_imagem():
         assert (RAIZ / "src/assets" / imagem_categoria(codigo)).exists(), codigo
 
 
-def test_sem_imagem_usa_a_da_categoria():
+def test_sem_imagem_usa_a_da_categoria(config):
     ev = fazer_evento(1, "Concerto", QUANDO, categoria="musica")
-    img = imagem_evento(ev, 150)
+    img = imagem_evento(config, ev, 150)
     assert isinstance(img, ft.Image) and img.src == "categorias/musica.jpg"
 
 
@@ -29,12 +37,78 @@ def test_categoria_nova_usa_outro():
     assert imagem_categoria("comedia") == "categorias/outro.jpg"
 
 
-def test_com_imagem_usa_a_da_origem_e_a_categoria_se_falhar():
-    ev = fazer_evento(1, "Peça", QUANDO, categoria="teatro")
-    ev = ev.__class__(**{**ev.__dict__, "imagem": "https://x.pt/cartaz.jpg"})
-    img = imagem_evento(ev, 150)
-    assert img.src == "https://x.pt/cartaz.jpg"
-    assert img.error_content.src == "categorias/teatro.jpg"
+def test_com_imagem_tenta_copia_depois_original_depois_categoria(config):
+    cfg = replace(config, url_site="https://myowncity.net")
+    ev = replace(fazer_evento(7, "Peça", QUANDO, categoria="teatro"),
+                 imagem="https://x.pt/cartaz.jpg")
+    img = imagem_evento(cfg, ev, 150)
+    assert img.src == "https://myowncity.net/imagens/7.jpg"
+    assert img.error_content.src == "https://x.pt/cartaz.jpg"
+    assert img.error_content.error_content.src == "categorias/teatro.jpg"
+
+
+def test_miniatura_cartaz_ou_icone_da_categoria(config):
+    sem = miniatura_evento(config, fazer_evento(1, "Jogo", QUANDO, categoria="desporto"))
+    assert isinstance(sem.content, ft.Container) and isinstance(sem.content.content, ft.Icon)
+    com = miniatura_evento(config, replace(fazer_evento(2, "Peça", QUANDO),
+                                           imagem="https://x.pt/c.jpg"))
+    assert isinstance(com.content, ft.Image)
+    assert isinstance(com.content.error_content, (ft.Image, ft.Container))
+
+
+def test_cartao_estreito_tem_miniatura_e_largo_tem_imagem_grande(config):
+    from tests.test_views import criar_app
+
+    app, _ = criar_app(config, [fazer_evento(1, "Concerto", QUANDO)])
+    cartao = cartao_evento(app, fazer_evento(1, "Concerto", QUANDO), QUANDO.date())
+    assert len(cartao.content.controls) == 1  # só a linha, com a miniatura à esquerda
+    app.page.width = 1280
+    cartao = cartao_evento(app, fazer_evento(1, "Concerto", QUANDO), QUANDO.date())
+    assert len(cartao.content.controls) == 2  # imagem grande + linha
+    assert cartao.content.controls[0].height == 150
+
+
+# ----- cópias das imagens no deploy -----
+class _Resposta:
+    def __init__(self, dados, tipo="image/png"):
+        self.dados, self.headers = dados, {"Content-Type": tipo}
+
+    def read(self, n=-1):
+        return self.dados
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _png(largura=2000, altura=1000) -> bytes:
+    from PIL import Image
+
+    saida = io.BytesIO()
+    Image.new("RGB", (largura, altura), "#336699").save(saida, "PNG")
+    return saida.getvalue()
+
+
+def test_deploy_copia_e_reduz_imagens(tmp_path):
+    from PIL import Image
+
+    def abrir(pedido, timeout=0):
+        if "falha" in pedido.full_url:
+            raise OSError("sem rede")
+        if "pagina" in pedido.full_url:
+            return _Resposta(b"<html>", "text/html")
+        return _Resposta(_png())
+
+    eventos = [{"id": 1, "imagem": "https://a.pt/1.png"},
+               {"id": 2, "imagem": "https://a.pt/falha.png"},
+               {"id": 3, "imagem": "https://a.pt/pagina"},
+               {"id": 4, "imagem": ""}]
+    assert imagens.guardar(tmp_path, eventos, abrir) == 1
+    copia = Image.open(tmp_path / "imagens" / "1.jpg")
+    assert copia.format == "JPEG" and copia.width == imagens.LARGURA
+    assert not (tmp_path / "imagens" / "2.jpg").exists()
 
 
 def test_seo_usa_imagem_da_categoria():
