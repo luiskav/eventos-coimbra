@@ -7,7 +7,8 @@
 
 Cada ecrã tem o seu endereço (versão beta), definitivo e partilhável:
   /             agenda
-  /favoritos    favoritos
+  /favoritos    os meus eventos (favoritos)
+  /spots        os meus spots (locais favoritos)
   /sobre        sobre
   /evento/123   detalhe do evento 123 (o id do evento no Supabase)
 No site, o botão "voltar" do browser volta ao ecrã anterior em vez de sair.
@@ -27,13 +28,23 @@ from config import Config, carregar_config
 from data import CacheEventos, FonteDados
 from favoritos import Favoritos
 from i18n import t
+from spots import Spots
 from theme import FONTES, construir_tema
-from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre
+from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre, ecra_spots
 from views.ecra_agenda import EcraAgenda
 
-SEPARADORES = ["agenda", "favoritos", "sobre"]
-ROTAS = {"agenda": "/", "favoritos": "/favoritos", "sobre": "/sobre"}
+SEPARADORES = ["agenda", "favoritos", "spots", "sobre"]
+ROTAS = {"agenda": "/", "favoritos": "/favoritos", "spots": "/spots", "sobre": "/sobre"}
 
+
+
+def _destino(cfg, icone, icone_escolhido, rotulo: str) -> ft.NavigationBarDestination:
+    """Separador da barra de baixo: o escolhido tem ícone escuro sobre o amarelo."""
+    return ft.NavigationBarDestination(
+        icon=ft.Icon(icone, color=cfg.cor_texto_2),
+        selected_icon=ft.Icon(icone_escolhido, color=cfg.cor_fundo),
+        label=rotulo,
+    )
 
 class App:
     def __init__(self, page: ft.Page, config: Config | None = None,
@@ -46,6 +57,8 @@ class App:
         self.armazenamento = armazenamento
         # FASE 4: favoritos (antes disso, não há coração nos cartões)
         self.favoritos = Favoritos(armazenamento)
+        self.spots = Spots(armazenamento)  # locais favoritos
+        self.spots_abertos: set[str] = set()  # spots com todos os eventos à vista
         self.cache = CacheEventos(armazenamento)  # bloco G: cópia local dos eventos
         self.a_carregar = True
         self.eventos = []
@@ -83,6 +96,7 @@ class App:
         self.page.update()
 
         await self.favoritos.carregar()  # FASE 4
+        await self.spots.carregar()
         guardados = await self.cache.ler()
         if guardados:
             self.eventos = guardados
@@ -234,6 +248,8 @@ class App:
             conteudo = self.ecra_agenda.controlo
         elif nome == "favoritos":
             conteudo = ecra_favoritos.construir(self)
+        elif nome == "spots":
+            conteudo = ecra_spots.construir(self)
         else:
             conteudo = ecra_sobre.construir(self)
 
@@ -244,18 +260,18 @@ class App:
             controls=[ft.SafeArea(content=conteudo, expand=True)],
             navigation_bar=ft.NavigationBar(
                 bgcolor=cfg.cor_superficie,
-                indicator_color=ft.Colors.with_opacity(0.18, cfg.cor_destaque),
+                # o separador escolhido fica com o amarelo das pílulas (bem visível)
+                indicator_color=cfg.cor_destaque,
                 elevation=0,
                 selected_index=self.separador,
                 on_change=self._ao_mudar_separador,
                 destinations=[
-                    ft.NavigationBarDestination(icon=ft.Icons.CALENDAR_MONTH,
-                                                label=t("nav_agenda")),
-                    ft.NavigationBarDestination(icon=ft.Icons.FAVORITE_BORDER,
-                                                selected_icon=ft.Icons.FAVORITE,
-                                                label=t("nav_favoritos")),
-                    ft.NavigationBarDestination(icon=ft.Icons.INFO_OUTLINE,
-                                                label=t("nav_sobre")),
+                    _destino(cfg, ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH,
+                             t("nav_agenda")),
+                    _destino(cfg, ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE,
+                             t("nav_favoritos")),
+                    _destino(cfg, ft.Icons.PLACE_OUTLINED, ft.Icons.PLACE, t("nav_spots")),
+                    _destino(cfg, ft.Icons.INFO_OUTLINE, ft.Icons.INFO, t("nav_sobre")),
                 ],
             ),
             padding=0,
@@ -354,6 +370,19 @@ class App:
     async def alternar_favorito(self, evento):
         await self.favoritos.alternar(evento.id)
         self.ecra_agenda.atualizar()
+        self.mostrar()
+
+    def pedir_alternar_spot(self, nome: str):
+        self._agendar(self.alternar_spot, nome)
+
+    async def alternar_spot(self, nome: str):
+        guardado = await self.spots.alternar(nome)
+        self._avisar(t("spot_guardado" if guardado else "spot_retirado",
+                       nome=nome.split(",")[0].strip()))
+        self.mostrar()
+
+    def abrir_fechar_spot(self, nome: str):
+        self.spots_abertos ^= {nome}
         self.mostrar()
 
     def pedir_partilha(self, evento):

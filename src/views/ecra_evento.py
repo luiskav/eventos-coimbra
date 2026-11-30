@@ -4,6 +4,7 @@ novo aspeto no bloco G, passo 28)."""
 import flet as ft
 
 import agenda
+import spots
 import theme
 from i18n import t
 from models import Evento
@@ -18,6 +19,19 @@ def _linha(app, icone, texto: str) -> ft.Control:
                       alignment=ft.Alignment.CENTER),
          ft.Text(texto, expand=True, selectable=True, size=15, color=cfg.cor_texto)],
         spacing=12,
+    )
+
+
+def _seguir_spot(app, evento: Evento) -> ft.Control:
+    """Pílula por baixo do local: guarda o sítio em "Os meus spots"."""
+    cfg = app.config
+    nome = spots.nome_spot(evento.local)
+    seguido = app.spots.contem(nome)
+    return ft.Container(
+        theme.pilula(cfg, t("a_seguir_spot") if seguido else t("seguir_spot"), seguido,
+                     icone=ft.Icons.CHECK if seguido else ft.Icons.ADD_LOCATION_ALT_OUTLINED,
+                     on_click=lambda e: app.pedir_alternar_spot(nome)),
+        padding=ft.Padding.only(left=48),
     )
 
 
@@ -44,6 +58,7 @@ def construir(app, evento: Evento) -> ft.View:
         theme.titulo(cfg, evento.titulo, 28, selectable=True),
         _linha(app, ft.Icons.CALENDAR_TODAY, agenda.quando(evento, hoje)),
         _linha(app, ft.Icons.PLACE, evento.local),
+        _seguir_spot(app, evento),
     ]
     if evento.preco:
         conteudo.append(_linha(app, ft.Icons.EURO, evento.preco))
