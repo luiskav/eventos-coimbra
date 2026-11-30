@@ -10,7 +10,8 @@ agendadas do Claude...), mas a página do evento quase sempre a tem. Por ordem:
 
 Corre no fim de cada execução do scraper, sobre TODOS os eventos atuais sem
 imagem (os antigos e os acabados de gravar), sem usar o Claude. Cuidados:
-- links partilhados por vários eventos são páginas de listagem: não se abrem;
+- links partilhados por vários eventos só se abrem se forem a página de um ciclo ou
+  festival (ex.: /programacao/tartufo-de-moliere/); listagens (/pt/, /agenda/) não;
 - uma imagem que apareça em várias páginas diferentes é um logótipo: passa-se à
   seguinte candidata dessa página;
 - respeita o robots.txt (fetch.obter_pagina) e faz uma pausa entre pedidos.
@@ -104,13 +105,22 @@ def _pagina_do_evento(url: str) -> bool:
             and not caminho.lower().endswith(".pdf"))
 
 
+def _pagina_propria(url: str) -> bool:
+    """Página de um evento ou de um ciclo/festival (ex.: /programacao/tartufo-de-moliere/,
+    /event/okythtx6z067hvs8, /2026/11/festival-c8-leva-oito-dias...), e não uma listagem
+    (/pt/, /agenda/). Uma página destas pode ser partilhada por várias sessões do mesmo
+    ciclo: a imagem do ciclo serve a todas."""
+    partes = [p for p in urlparse(url or "").path.split("/") if p]
+    return len(partes) >= 2 and len(partes[-1]) >= 12
+
+
 def procurar(eventos: list[dict], obter, pausa: float = PAUSA,
              maximo: int = MAX_PAGINAS, existe=None) -> dict[int, str]:
     """{id do evento: imagem} para os eventos (id, url) em que se encontre uma.
     `existe(url_imagem) -> bool` confirma as imagens deduzidas do link (regras por site)."""
     por_url = Counter(ev.get("url") for ev in eventos)
     urls = [u for u, n in por_url.items() if _pagina_do_evento(u)
-            and n < REPETICOES_GENERICA]  # link partilhado por muitos = listagem
+            and (n < REPETICOES_GENERICA or _pagina_propria(u))]  # senão é uma listagem
     candidatas_de: dict[str, list[str]] = {}
     abertas = 0
     for url in urls:

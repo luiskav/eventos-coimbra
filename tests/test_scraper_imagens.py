@@ -119,3 +119,45 @@ def test_nao_abre_pdfs():
     imagens.procurar([{"id": 1, "url": "https://www.coimbra.pt/x/Programacao_Natal.pdf"}],
                      lambda u: abertas.append(u) or "", pausa=0)
     assert abertas == []
+
+
+def test_gravar_sem_imagem_nao_apaga_a_imagem_ja_encontrada():
+    from datetime import UTC, datetime
+
+    from scraper.models import validar_eventos
+
+    pedidos = []
+
+    def responder(pedido: httpx.Request):
+        pedidos.append(pedido)
+        if pedido.method == "GET":
+            return httpx.Response(200, json=[])
+        return httpx.Response(201)
+
+    armazem = Armazem("https://p.supabase.co", "k", httpx.MockTransport(responder))
+    eventos, _ = validar_eventos(
+        [{"titulo": "Com", "inicio": "2026-12-05T21:30:00", "local": "Sala",
+          "url": "https://x/1", "imagem": "https://x/c.jpg"},
+         {"titulo": "Sem", "inicio": "2026-12-06T21:00:00", "local": "Sala",
+          "url": "https://x/2"}],
+        "", datetime(2026, 11, 30, tzinfo=UTC))
+    armazem.gravar_eventos(1, eventos)
+    lotes = [json.loads(p.content) for p in pedidos if p.method == "POST"]
+    assert len(lotes) == 2
+    assert lotes[0][0]["imagem"] == "https://x/c.jpg"
+    assert "imagem" not in lotes[1][0]  # não manda imagem=null por cima da que existe
+
+
+def test_pagina_de_ciclo_partilhada_abre_listagem_nao():
+    eventos = [{"id": n, "url": "https://oteatrao.com/programacao/tartufo-de-moliere/"}
+               for n in (1, 2, 3)]
+    eventos += [{"id": n, "url": "https://coimbraconvento.pt/pt/"} for n in (4, 5, 6)]
+    abertas = []
+
+    def obter(url):
+        abertas.append(url)
+        return _html("https://oteatrao.com/wp-content/uploads/tartufo.jpg")
+
+    achadas = imagens.procurar(eventos, obter, pausa=0)
+    assert set(achadas) == {1, 2, 3}
+    assert abertas == ["https://oteatrao.com/programacao/tartufo-de-moliere/"]

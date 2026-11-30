@@ -132,11 +132,18 @@ class Armazem:
                 f"{linha['titulo']} = #{igual['id']} {igual['titulo']}"
                 + (f" (completado: {', '.join(extra)})" if extra else ""))
 
-        if a_gravar:
-            self._verificar(self.cliente.post(
-                "/events", params={"on_conflict": "chave"}, json=a_gravar,
-                headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-            ))
+        # Sem imagem na fonte, a coluna "imagem" não vai no pedido: assim não apaga a
+        # imagem que o passo das imagens (imagens.py) já encontrou para esse evento.
+        # (O PostgREST exige as mesmas colunas em todas as linhas: dois pedidos.)
+        com_imagem = [linha for linha in a_gravar if linha.get("imagem")]
+        sem_imagem = [{k: v for k, v in linha.items() if k != "imagem"}
+                      for linha in a_gravar if not linha.get("imagem")]
+        for lote in (com_imagem, sem_imagem):
+            if lote:
+                self._verificar(self.cliente.post(
+                    "/events", params={"on_conflict": "chave"}, json=lote,
+                    headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                ))
         return len({linha["chave"] for linha in a_gravar} - existentes)
 
     def eventos_sem_imagem(self, agora: datetime | None = None) -> list[dict]:
