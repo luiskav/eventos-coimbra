@@ -75,5 +75,6 @@
   "versao_minima": "",
   "url_loja": "",
   "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true},
-  "data_textos_legais": "2026-11-29"
+  "cloudflare_analytics": "",
+  "data_textos_legais": "2026-11-30"
 }
