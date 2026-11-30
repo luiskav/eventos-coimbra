@@ -7,7 +7,7 @@ Por isso são fáceis de testar com pytest (tests/test_agenda.py).
 import re
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlparse
 
 import i18n
 from i18n import t
@@ -51,6 +51,7 @@ def agora_local() -> datetime:
 
 PERIODOS = {
     "hoje": "Hoje",
+    "amanha": "Amanhã",
     "fim_de_semana": "Fim de semana",
     "tudo": "Tudo",  # todos os eventos futuros, por ordem cronológica
 }
@@ -66,6 +67,8 @@ def intervalo(periodo: str, agora: datetime) -> tuple[datetime, datetime]:
     hoje = datetime(agora.year, agora.month, agora.day)
     if periodo == "hoje":
         return hoje, hoje + timedelta(days=1)
+    if periodo == "amanha":
+        return hoje + timedelta(days=1), hoje + timedelta(days=2)
     if periodo == "fim_de_semana":
         # sexta às 18:00 até segunda às 00:00 (weekday: seg=0 ... dom=6)
         sexta = hoje + timedelta(days=(4 - hoje.weekday()) % 7)
@@ -263,6 +266,20 @@ def resumo(evento: Evento, hoje: date) -> str:
 # ---------------------------------------------------------------------------
 # FASE 4: links para mapa, calendário e partilha
 # ---------------------------------------------------------------------------
+
+
+# Bilheteiras: quando o link do evento é de uma destas, o botão diz "Comprar bilhete"
+BILHETEIRAS = ("ticketline.pt", "bol.pt", "blueticket.meo.pt", "blueticket.pt", "feverup.com",
+               "3cket.com", "eventbrite.", "seetickets.", "ticketmaster.", "bilheteira",
+               "shotgun.live", "xceed.me", "dice.fm")
+
+
+def e_bilheteira(url: str | None) -> bool:
+    """True se o link for de uma bilheteira (ex.: tagv.bol.pt, ticketline.pt)."""
+    if not url:
+        return False
+    dominio = urlparse(url).netloc.lower()
+    return any(b in dominio for b in BILHETEIRAS)
 
 
 def url_mapa(evento: Evento, cidade: str) -> str:

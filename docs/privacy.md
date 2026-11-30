@@ -10,9 +10,10 @@ app. It is run by **{responsavel}**. Contact: {contacto}.
 ## What personal data we collect
 
 **Almost none.** {nome} has no accounts or sign-up and does not ask for your name,
-phone number or location. We do not use advertising, tracking cookies or usage
-analytics tools. We only receive data from you in these two cases, always because you
-chose to send it:
+phone number or location. We do not use advertising or tracking cookies. On the website
+we use anonymous usage statistics (see "Third-party services"), which do not identify
+anyone. We only receive data from you in these two cases, always because you chose to
+send it:
 
 - **Suggest an event:** the form (Google Forms) only asks for the event details (name,
   date, venue, price, link, description). It does not ask for your name or email. Do
@@ -37,10 +38,14 @@ All of this disappears if you uninstall the app or clear your browser data.
   the public list of events.
 - **Google Forms and Google Sheets** ("Suggest an event" form and list of suggestions)
   and **Gmail** (emails you send us), under Google's privacy policy.
+- **Cloudflare Web Analytics** (website statistics): counts visits and page views in
+  aggregate, without cookies and without using your IP address to identify or follow
+  anyone across websites. It only tells us how many people use the site and what they
+  look for most.
 - **GitHub Pages** (website hosting) and **Google Play** (app distribution) may log
   technical data, such as your IP address, for security and operation, under their own
   policies.
-- The **Event website**, **Map**, **Calendar** and **Share** buttons open external services
+- The **Event website** (or **Buy tickets**), **Map**, **Calendar** and **Share** buttons open external services
   (the venue's website, Google Maps, Google Calendar, your messaging apps), which have
   their own privacy policies.
 

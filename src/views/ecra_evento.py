@@ -53,8 +53,11 @@ def construir(app, evento: Evento) -> ft.View:
             padding=ft.Padding.only(top=4),
         ))
 
-    conteudo.append(theme.botao(cfg, t("ver_na_fonte"), ft.Icons.OPEN_IN_NEW, url=evento.url,
-                                principal=True))
+    bilheteira = agenda.e_bilheteira(evento.url)  # link de bilheteira: "Comprar bilhete"
+    conteudo.append(theme.botao(
+        cfg, t("comprar_bilhete") if bilheteira else t("ver_na_fonte"),
+        ft.Icons.CONFIRMATION_NUMBER if bilheteira else ft.Icons.OPEN_IN_NEW,
+        url=evento.url, principal=True))
     # FASE 4: mapa, calendário e partilha
     conteudo.append(ft.Row(
         [

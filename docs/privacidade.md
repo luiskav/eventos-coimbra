@@ -10,8 +10,9 @@ Android. É mantida por **{responsavel}**. Contacto: {contacto}.
 ## Que dados pessoais recolhemos
 
 **Quase nenhuns.** O {nome} não tem contas nem registo e não te pede nome, telefone ou
-localização. Não usamos publicidade, cookies de rastreio nem ferramentas de análise
-de utilização. Só recebemos dados teus nestes dois casos, sempre por iniciativa tua:
+localização. Não usamos publicidade nem cookies de rastreio. No site usamos estatísticas
+de utilização anónimas (ver "Serviços de terceiros"), que não identificam ninguém.
+Só recebemos dados teus nestes dois casos, sempre por iniciativa tua:
 
 - **Sugerir um evento:** o formulário (Google Forms) pede apenas os dados do evento
   (nome, data, local, preço, link, descrição). Não pede o teu nome nem o teu email.
@@ -35,10 +36,13 @@ Tudo isto desaparece se desinstalares a app ou limpares os dados do browser.
   lista pública de eventos.
 - **Google Forms e Google Sheets** (formulário "Sugerir um evento" e lista de sugestões)
   e **Gmail** (emails que nos envias), segundo a política de privacidade da Google.
+- **Cloudflare Web Analytics** (estatísticas do site): conta visitas e páginas vistas de
+  forma agregada, sem cookies e sem usar o endereço IP para identificar ou seguir ninguém entre
+  sites. Serve só para sabermos quantas pessoas usam o site e o que mais procuram.
 - **GitHub Pages** (alojamento do site) e **Google Play** (distribuição da app) podem
   registar dados técnicos, como o endereço IP, por razões de segurança e funcionamento,
   segundo as suas próprias políticas.
-- Os botões **Ver na fonte**, **Mapa**, **Calendário** e **Partilhar** abrem serviços
+- Os botões **Ver na fonte** (ou **Comprar bilhete**), **Mapa**, **Calendário** e **Partilhar** abrem serviços
   externos (o site da sala, Google Maps, Google Calendar, as tuas apps de mensagens),
   que têm as suas próprias políticas de privacidade.
 
