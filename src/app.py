@@ -14,6 +14,7 @@ No site, o botão "voltar" do browser volta ao ecrã anterior em vez de sair.
 """
 
 import asyncio
+import json
 import sys
 from datetime import datetime
 
@@ -21,6 +22,7 @@ import flet as ft
 
 import agenda
 import i18n
+import remoto
 from config import Config, carregar_config
 from data import CacheEventos, FonteDados
 from favoritos import Favoritos
@@ -38,6 +40,7 @@ class App:
                  dados: FonteDados | None = None, armazenamento=None):
         self.page = page
         self.config = config or carregar_config()
+        self.config_base = self.config  # a de dentro da app; o remoto sobrepõe-se a esta
         self.dados = dados or FonteDados(self.config)
         armazenamento = armazenamento if armazenamento is not None else ft.SharedPreferences()
         self.armazenamento = armazenamento
@@ -66,6 +69,8 @@ class App:
         self.page.dark_theme = self.page.theme
         self.page.theme_mode = ft.ThemeMode.DARK
         await self.carregar_idioma()
+        await self.carregar_remoto_guardado()
+        cfg = self.config
         self._aplicar_locale()
         self.page.bgcolor = cfg.cor_fundo
         self.page.on_view_pop = self._ao_voltar
@@ -130,12 +135,61 @@ class App:
         self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda)
         self.mostrar()
 
-    async def atualizar_da_rede(self, guardados=None):
+    # ------------------------------------------------------------------
+    # Configuração remota (textos, categorias, aviso... sem nova versão da app)
+    # ------------------------------------------------------------------
+    def usar_remoto(self, dados) -> bool:
+        """Aplica a configuração remota sobre a de dentro da app. True se algo mudou."""
+        novo, ignorados = remoto.aplicar(self.config_base, dados)
+        for motivo in ignorados:
+            print(f"config remota: ignorado {motivo}")
+        mudou = novo != self.config
+        self.config = novo
+        self.dados.config = novo
+        return mudou
+
+    async def carregar_remoto_guardado(self):
+        """A cópia da última vez, para o arranque já sair com os textos certos."""
+        try:
+            texto = await self.armazenamento.get(remoto.CHAVE_CACHE)
+            if texto:
+                self.usar_remoto(json.loads(texto))
+        except Exception:
+            pass
+
+    def _ler_remoto(self):
+        endereco = remoto.url(self.config_base)
+        if not endereco:
+            return None
+        try:
+            return self.dados.http_get(endereco, {})
+        except Exception:
+            return None  # sem rede ou sem ficheiro: fica a cópia guardada
+
+    async def _em_fundo(self, funcao):
         if sys.platform == "emscripten":  # no browser não há threads
             await asyncio.sleep(0)  # deixa o ecrã desenhar-se antes do pedido
-            eventos = self.dados.carregar()
-        else:
-            eventos = await asyncio.to_thread(self.dados.carregar)
+            return funcao()
+        return await asyncio.to_thread(funcao)
+
+    async def atualizar_remoto(self):
+        dados = await self._em_fundo(self._ler_remoto)
+        if not isinstance(dados, dict):
+            return
+        if self.usar_remoto(dados):
+            mexido = self.ecra_agenda is not None and self.ecra_agenda.mexido
+            self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda if mexido else None)
+        try:
+            await self.armazenamento.set(remoto.CHAVE_CACHE, json.dumps(dados))
+        except Exception:
+            pass
+
+    def e_site(self) -> bool:
+        return bool(getattr(self.page, "web", False)) or sys.platform == "emscripten"
+
+    async def atualizar_da_rede(self, guardados=None):
+        await self.atualizar_remoto()
+        eventos = await self._em_fundo(self.dados.carregar)
         if self.dados.origem == "exemplo" and guardados:
             self.dados.origem = "cache"  # sem rede: melhor os guardados do que os de exemplo
         else:

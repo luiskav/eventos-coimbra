@@ -66,5 +66,11 @@
   ],
   "responsavel": "Sampaio Cavaleiro Lda",
   "marca": "Cidral Solutions",
+  "periodo_inicial": "hoje",
+  "por_pagina": 60,
+  "aviso": {},
+  "versao_minima": "",
+  "url_loja": "",
+  "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true},
   "data_textos_legais": "2026-11-29"
 }

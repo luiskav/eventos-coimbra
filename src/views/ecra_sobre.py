@@ -39,15 +39,16 @@ def construir(app) -> ft.Control:
                     theme.secundario(cfg, frase, 14, expand=True)], spacing=10)
             for frase in cfg.texto("frases_sobre")
         ]),
-        # Partilhar a app: o melhor marketing é um amigo a mandar o link
-        ft.Row([
+    ]
+    if cfg.ativo("partilha"):  # partilhar a app: o melhor marketing é um amigo a mandar o link
+        itens.append(ft.Row([
             theme.botao(cfg, t("partilhar_app"), ft.Icons.IOS_SHARE,
                         on_click=lambda e: app.pedir_partilha_app(), principal=True),
-        ], alignment=ft.MainAxisAlignment.CENTER),
-    ]
+        ], alignment=ft.MainAxisAlignment.CENTER))
 
     ligacoes: list[ft.Control] = []
-    if cfg.url_sugerir or cfg.contacto:  # formulário, se existir; senão, email
+    # formulário, se existir; senão, email
+    if cfg.ativo("sugerir") and (cfg.url_sugerir or cfg.contacto):
         ligacoes.append(_ligacao(cfg, ft.Icons.ADD_CIRCLE_OUTLINE, t("sugerir"),
                                  cfg.url_sugerir
                                  or f"mailto:{cfg.contacto}?subject={t('sugerir_assunto')}"))

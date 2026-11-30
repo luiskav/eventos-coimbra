@@ -188,6 +188,9 @@ def main(argv: list[str]) -> int:
     # src/ (procura src/src/assets) e não copia nada; o site ficava com o ícone do Flet.
     for f in copiar_assets(caminho.parent):
         print(f"copiado: {f}")
+    remoto = escrever_config_remoto(caminho.parent)
+    if remoto:
+        print(f"gerado: {remoto}")
     cname = escrever_cname(caminho.parent)
     if cname:
         print(f"gerado: {cname}")
@@ -204,6 +207,23 @@ def copiar_assets(pasta: Path) -> list[Path]:
     shutil.copytree(origem, pasta, dirs_exist_ok=True)
     return [pasta / f.relative_to(origem) for f in sorted(origem.rglob("*")) if f.is_file()
             and f.parent == origem]
+
+
+def escrever_config_remoto(pasta: Path) -> Path | None:
+    """config-remoto.json: o que a app Android lê ao arrancar (textos, categorias, aviso...).
+    Sai do mesmo config.json; mudar esse ficheiro e publicar o site chega às apps já
+    instaladas, sem nova versão na Play Store."""
+    sys.path.insert(0, str(RAIZ / "src"))
+    try:
+        import remoto
+
+        cfg = json.loads((RAIZ / "src" / "conf" / "config.json").read_text(encoding="utf-8"))
+        destino = pasta / remoto.NOME_FICHEIRO
+        destino.write_text(remoto.ficheiro_remoto(cfg), encoding="utf-8")
+        return destino
+    except Exception as erro:  # nunca impede a publicação do site
+        print(f"config remota: falhou ({erro})")
+        return None
 
 
 def escrever_cname(pasta: Path) -> Path | None:
