@@ -38,7 +38,7 @@ def test_datas_em_ingles():
                            fim=datetime(2026, 12, 31, 23, 59, tzinfo=UTC))
     assert agenda.quando(colecao, HOJE) == "On until 31 December"
     assert agenda.resumo(colecao, HOJE).startswith("On now · until 31/12")
-    assert list(agenda.periodos().values()) == ["Today", "Weekend", "Next 30 days"]
+    assert list(agenda.periodos().values()) == ["Today", "Weekend", "All"]
 
 
 def test_datas_em_portugues_continuam_iguais():

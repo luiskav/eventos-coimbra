@@ -50,3 +50,44 @@ def test_escolher_periodo_durante_a_pesquisa_limita(config):
     assert "Noite de Fado" in t and "Fado no Largo" not in t
     ecra.pesquisar("")  # apagar o texto mantém o período escolhido
     assert ecra.periodo == "30_dias"
+
+
+def test_pesquisa_ignora_categoria_e_gratis_e_repoe_depois(config):
+    app, _ = criar_app(config, _eventos())
+    ecra = app.ecra_agenda
+    ecra._escolher_categoria("desporto")
+    ecra.pesquisar("fado")
+    assert ecra.categoria is None and "Noite de Fado" in textos(ecra.lista)
+    ecra.pesquisar("")
+    assert ecra.categoria == "desporto" and ecra.periodo == "hoje"
+
+
+def test_filtro_escolhido_durante_a_pesquisa_fica(config):
+    app, _ = criar_app(config, _eventos())
+    ecra = app.ecra_agenda
+    ecra.pesquisar("fado")
+    ecra._escolher_categoria("musica")
+    ecra.pesquisar("")
+    assert ecra.categoria == "musica" and ecra.periodo == "tudo"
+
+
+def test_tudo_poe_o_que_ja_decorre_no_fim(config):
+    expo = fazer_evento(9, "Expo longa", datetime(2026, 10, 1, 10, 0, tzinfo=UTC),
+                        fim=datetime(2027, 1, 31, 18, 0, tzinfo=UTC), categoria="exposicao")
+    app, _ = criar_app(config, _eventos() + [expo])
+    ecra = app.ecra_agenda
+    ecra._escolher_periodo("tudo")
+    t = textos(ecra.lista)
+    assert "Tudo o que vem aí" in t
+    assert t.index("Jazz hoje") < t.index("Noite de Fado") < t.index("Fado no Largo")
+    assert t.index("Fado no Largo") < t.index("A decorrer") < t.index("Expo longa")
+
+
+def test_sem_resultados_mostra_limpar_filtros(config):
+    app, _ = criar_app(config, _eventos())
+    ecra = app.ecra_agenda
+    ecra._escolher_categoria("desporto")
+    assert "Limpar filtros" in textos(ecra.lista)
+    ecra.limpar_filtros()
+    assert ecra.categoria is None and ecra.periodo == "tudo"
+    assert "Fado no Largo" in textos(ecra.lista)

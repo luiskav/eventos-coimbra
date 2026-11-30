@@ -65,7 +65,8 @@ TEXTOS: dict[str, dict[str, str]] = {
         "nav_agenda": "Agenda", "nav_favoritos": "Favoritos", "nav_sobre": "Sobre",
         # agenda
         "periodo_hoje": "Hoje", "periodo_fim_de_semana": "Fim de semana",
-        "periodo_30_dias": "Próximos 30 dias",
+        "periodo_30_dias": "Próximos 30 dias", "periodo_tudo": "Tudo",
+        "titulo_tudo": "Tudo o que vem aí", "limpar_filtros": "Limpar filtros",
         "titulo_hoje": "Hoje em {cidade}", "titulo_fim_de_semana": "Este fim de semana",
         "titulo_30_dias": "Próximos 30 dias",
         "titulo_pesquisa": "Resultados para «{texto}»",
@@ -116,7 +117,8 @@ TEXTOS: dict[str, dict[str, str]] = {
     "en": {
         "nav_agenda": "Events", "nav_favoritos": "Saved", "nav_sobre": "About",
         "periodo_hoje": "Today", "periodo_fim_de_semana": "Weekend",
-        "periodo_30_dias": "Next 30 days",
+        "periodo_30_dias": "Next 30 days", "periodo_tudo": "All",
+        "titulo_tudo": "Everything coming up", "limpar_filtros": "Clear filters",
         "titulo_hoje": "Today in {cidade}", "titulo_fim_de_semana": "This weekend",
         "titulo_30_dias": "Next 30 days",
         "titulo_pesquisa": "Results for “{texto}”",
