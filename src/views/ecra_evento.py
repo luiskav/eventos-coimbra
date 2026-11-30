@@ -7,6 +7,7 @@ import agenda
 import theme
 from i18n import t
 from models import Evento
+from views.componentes import imagem_evento
 
 
 def _linha(app, icone, texto: str) -> ft.Control:
@@ -34,12 +35,10 @@ def construir(app, evento: Evento) -> ft.View:
             bgcolor=cfg.cor_destaque, border_radius=12,
             padding=ft.Padding.symmetric(horizontal=14, vertical=10),
         ))
-    if evento.imagem:
-        conteudo.append(ft.Container(
-            ft.Image(src=evento.imagem, height=220, fit=ft.BoxFit.COVER,
-                     error_content=ft.Container(height=0)),
-            border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-        ))
+    conteudo.append(ft.Container(
+        imagem_evento(evento, 220),
+        border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+    ))
     conteudo += [
         theme.etiqueta_categoria(cfg, evento.categoria),
         theme.titulo(cfg, evento.titulo, 28, selectable=True),

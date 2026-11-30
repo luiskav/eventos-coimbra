@@ -44,6 +44,28 @@ def _data_em_bloco(app, evento: Evento, hoje: date | None = None) -> ft.Control:
     )
 
 
+# Imagem por categoria (feita para a app, sem direitos de terceiros) para os eventos
+# que não trazem imagem da origem. Categoria sem imagem própria (ex.: uma nova vinda
+# da configuração remota) usa a de "outro".
+CATEGORIAS_COM_IMAGEM = ("musica", "teatro", "exposicao", "desporto", "academico",
+                         "familia", "feira", "cinema", "outro")
+
+
+def imagem_categoria(categoria: str) -> str:
+    codigo = categoria if categoria in CATEGORIAS_COM_IMAGEM else "outro"
+    return f"categorias/{codigo}.jpg"
+
+
+def imagem_evento(evento: Evento, altura: int) -> ft.Control:
+    """A imagem da origem; se não houver ou falhar a carregar, a da categoria."""
+    reserva = ft.Image(src=imagem_categoria(evento.categoria), height=altura,
+                       fit=ft.BoxFit.COVER)
+    if not evento.imagem:
+        return reserva
+    return ft.Image(src=evento.imagem, height=altura, fit=ft.BoxFit.COVER,
+                    error_content=reserva)
+
+
 def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) -> ft.Control:
     cfg = app.config
     linha = agenda.resumo(evento, hoje) if mostrar_dia else (
@@ -75,12 +97,7 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
         spacing=14, vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
-    partes: list[ft.Control] = []
-    if evento.imagem:
-        partes.append(ft.Image(
-            src=evento.imagem, height=150, fit=ft.BoxFit.COVER,
-            error_content=ft.Container(height=0),
-        ))
+    partes: list[ft.Control] = [imagem_evento(evento, 150)]
     partes.append(ft.Container(corpo, padding=ft.Padding.only(left=14, top=14, right=4,
                                                                bottom=14)))
     return ft.Container(
@@ -91,6 +108,23 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
         margin=ft.Margin.symmetric(horizontal=16, vertical=6),
         on_click=lambda e: app.abrir_evento(evento),
         ink=True,
+    )
+
+
+# Larguras: telemóvel = 1 cartão por linha (como sempre); a partir de 768 px (tablet,
+# janela pequena) = 2; a partir de 992 px (portátil, PC) = 3; ecrãs muito largos = 4.
+COLUNAS_GRELHA = {"xs": 12, "md": 6, "lg": 4, "xxl": 3}
+
+
+def grelha(cartoes: list[ft.Control]) -> ft.Control:
+    """Põe os cartões lado a lado quando o ecrã é largo (no PC ocupavam a página toda)."""
+    for cartao in cartoes:
+        cartao.col = COLUNAS_GRELHA
+        cartao.margin = ft.Margin.symmetric(horizontal=8, vertical=6)
+    return ft.Container(
+        content=ft.ResponsiveRow(cartoes, spacing=0, run_spacing=0,
+                                 vertical_alignment=ft.CrossAxisAlignment.START),
+        padding=ft.Padding.symmetric(horizontal=8),
     )
 
 

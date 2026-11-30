@@ -113,8 +113,7 @@ def dados_estruturados(ev: dict, cfg: dict) -> dict:
         item["endDate"] = _data(ev["fim"]).isoformat()
     if ev.get("descricao"):
         item["description"] = ev["descricao"]
-    if ev.get("imagem"):
-        item["image"] = [ev["imagem"]]
+    item["image"] = [_imagem(cfg, ev)]
     return item
 
 
@@ -180,6 +179,16 @@ def pagina_agenda(eventos: list[dict], cfg: dict) -> str:
 """
 
 
+def _imagem(cfg: dict, ev: dict) -> str:
+    """A imagem do evento ou, se não tiver, a da categoria (copiada de src/assets)."""
+    if ev.get("imagem"):
+        return ev["imagem"]
+    categoria = ev.get("categoria") or "outro"
+    if not (RAIZ / "src" / "assets" / "categorias" / f"{categoria}.jpg").exists():
+        categoria = "outro"
+    return f"{_base(cfg)}/categorias/{categoria}.jpg"
+
+
 def _meta_og(cfg: dict, titulo: str, descricao: str, url: str, imagem: str = "") -> str:
     imagem = imagem or f"{_base(cfg)}/icons/icon-512.png"
     pares = [("og:type", "website"), ("og:site_name", cfg.get("nome", "")),
@@ -221,7 +230,7 @@ def pagina_evento(index_html: str, ev: dict, cfg: dict) -> str:
     descricao = _resumo(ev)
     url = f"{_base(cfg)}/evento/{ev['id']}"
     ld = json.dumps(dados_estruturados(ev, cfg), ensure_ascii=False).replace("</", "<\\/")
-    extra = (_meta_og(cfg, ev["titulo"], descricao, url, ev.get("imagem") or "")
+    extra = (_meta_og(cfg, ev["titulo"], descricao, url, _imagem(cfg, ev))
              + f'\n<link rel="canonical" href="{url}">'
              + f'\n<script type="application/ld+json">{ld}</script>')
     novo = _trocar_cabecalho(index_html, titulo, descricao, extra)
