@@ -62,7 +62,8 @@ def mes(numero: int) -> str:
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": {
         # navegação
-        "nav_agenda": "Agenda", "nav_favoritos": "Favoritos", "nav_sobre": "Sobre",
+        "nav_agenda": "Agenda", "nav_favoritos": "Os meus eventos",
+        "nav_spots": "Os meus spots", "nav_sobre": "Sobre",
         # agenda
         "periodo_hoje": "Hoje", "periodo_amanha": "Amanhã",
         "periodo_fim_de_semana": "Fim de semana",
@@ -102,7 +103,19 @@ TEXTOS: dict[str, dict[str, str]] = {
         "erro_corpo": ("Olá! Encontrei um erro neste evento:\n\n{titulo}\n{link}\n\n"
                        "O que está errado (data, hora, local, preço, outro)?\n\n"),
         # favoritos
-        "favoritos_titulo": "Favoritos",
+        "favoritos_titulo": "Os meus eventos",
+        # os meus spots (locais favoritos)
+        "spots_titulo": "Os meus spots",
+        "spots_vazio": ("Ainda não tens spots.\nAbre um evento e toca em «Seguir spot» no "
+                        "local, ou escolhe um dos sugeridos aqui em baixo."),
+        "spot_eventos": "{n} eventos para vir", "spot_sem_eventos": "Sem eventos para já",
+        "seguir_spot": "Seguir spot", "a_seguir_spot": "A seguir",
+        "deixar_spot": "Deixar de seguir",
+        "spot_guardado": "{nome} está nos teus spots",
+        "spot_retirado": "{nome} saiu dos teus spots",
+        "spots_sugeridos": "Spots com mais eventos",
+        "spots_sugeridos_ajuda": "Toca para seguir e ver aqui o que lá vai acontecer.",
+        "ver_todos_spot": "Ver todos ({n})", "ver_menos": "Ver menos",
         "favoritos_vazio": ("Ainda não guardaste eventos.\n"
                             "Toca no coração de um evento para o guardar aqui."),
         # sobre
@@ -119,7 +132,8 @@ TEXTOS: dict[str, dict[str, str]] = {
         "a_preparar": "A preparar a agenda…",
     },
     "en": {
-        "nav_agenda": "Events", "nav_favoritos": "Saved", "nav_sobre": "About",
+        "nav_agenda": "Events", "nav_favoritos": "My events",
+        "nav_spots": "My spots", "nav_sobre": "About",
         "periodo_hoje": "Today", "periodo_amanha": "Tomorrow",
         "periodo_fim_de_semana": "Weekend",
         "periodo_30_dias": "Next 30 days", "periodo_tudo": "All",
@@ -155,7 +169,18 @@ TEXTOS: dict[str, dict[str, str]] = {
         "erro_assunto": "Error in event #{id} – {titulo}",
         "erro_corpo": ("Hi! I found an error in this event:\n\n{titulo}\n{link}\n\n"
                        "What is wrong (date, time, venue, price, other)?\n\n"),
-        "favoritos_titulo": "Saved",
+        "favoritos_titulo": "My events",
+        "spots_titulo": "My spots",
+        "spots_vazio": ("You don't have any spots yet.\nOpen an event and tap «Follow spot» "
+                        "on the venue, or pick one of the suggestions below."),
+        "spot_eventos": "{n} upcoming events", "spot_sem_eventos": "No events for now",
+        "seguir_spot": "Follow spot", "a_seguir_spot": "Following",
+        "deixar_spot": "Unfollow",
+        "spot_guardado": "{nome} is now in your spots",
+        "spot_retirado": "{nome} was removed from your spots",
+        "spots_sugeridos": "Busiest spots",
+        "spots_sugeridos_ajuda": "Tap to follow and see what's coming up there.",
+        "ver_todos_spot": "See all ({n})", "ver_menos": "See less",
         "favoritos_vazio": ("You haven't saved any events yet.\n"
                             "Tap the heart on an event to keep it here."),
         "partilhar_app": "Share the app", "sugerir": "Suggest an event",
