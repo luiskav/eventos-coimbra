@@ -134,3 +134,25 @@ O deploy põe o script em todas as páginas do site (app, agenda, eventos e pág
 legais). Não usa cookies, por isso não é preciso aviso de consentimento; a política de
 privacidade já o menciona. Para desligar, deixa o campo vazio (`""`).
 Os números da app Android vêm da Play Console, não daqui.
+
+## 8. Pedido de correção ou remoção (de uma sala, organizador ou fonte)
+
+Os termos prometem resposta **até 3 dias úteis**. Os pedidos chegam ao
+`info@myowncity.net` (reencaminhado para o Gmail).
+
+1. **Responde logo** a confirmar que recebeste e que tratas do pedido.
+2. **Retirar um evento:** no Supabase Table Editor, tabela `eventos`, muda `estado` para
+   `oculto`. Não apagues a linha: o scraper voltava a criá-la; com `oculto` nunca mais
+   aparece.
+3. **Retirar só a imagem:** apaga o valor da coluna `imagem` e escreve no campo `notas`
+   (ou num ficheiro teu) que a imagem não deve voltar; depois "Publicar site".
+4. **Deixar de usar a fonte:** em `scraper/fontes.yaml` muda `ativa: true` para
+   `ativa: false` nessa fonte e faz o merge. Se a fonte também aparece nas tarefas
+   agendadas do Claude, pede para a retirar das instruções. Esconde os eventos dela que
+   já estão publicados (passo 2).
+5. **Corrigir informação:** edita a linha no Supabase (ou na Google Sheet, se o evento
+   veio de lá).
+6. Responde a dizer o que foi feito.
+
+O robô identifica-se como `MyOwnCityBot` e respeita o `robots.txt`: se um site o
+bloquear, deixa de ser lido na execução seguinte, sem ser preciso mexer em nada.

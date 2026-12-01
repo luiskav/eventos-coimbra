@@ -3,11 +3,13 @@
 import re
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
+from weakref import WeakKeyDictionary
 
 import httpx
 from bs4 import BeautifulSoup
 
-USER_AGENT = "EventosCoimbraBot/1.0 (+mailto:geral@aminhaempresa.pt)"  # TROCAR o contacto
+# O robô identifica-se e diz onde ler as regras e a quem escrever (ver docs/termos.md).
+USER_AGENT = "MyOwnCityBot/1.0 (+https://myowncity.net/termos.html; info@myowncity.net)"
 # ~150 000 caracteres ≈ 40 000 tokens: bem abaixo dos 100 000 tokens a partir dos quais
 # o Claude Haiku 5.5 fica 5 vezes mais caro.
 MAX_CARACTERES = 150_000
@@ -26,12 +28,14 @@ def novo_cliente(transporte: httpx.BaseTransport | None = None) -> httpx.Client:
     )
 
 
-def pode_visitar(url: str, cliente: httpx.Client) -> bool:
-    """Respeita o robots.txt do site. Sem robots.txt (404) = permitido."""
-    partes = urlparse(url)
-    robots_url = f"{partes.scheme}://{partes.netloc}/robots.txt"
+# Um robots.txt por site e por cliente: lê-se uma vez por execução, não a cada página.
+_ROBOTS: "WeakKeyDictionary[httpx.Client, dict[str, RobotFileParser | bool]]" = WeakKeyDictionary()
+
+
+def _regras(site: str, cliente: httpx.Client) -> RobotFileParser | bool:
+    """RobotFileParser do site, ou True (tudo permitido) / False (nada permitido)."""
     try:
-        resposta = cliente.get(robots_url)
+        resposta = cliente.get(f"{site}/robots.txt")
     except httpx.HTTPError:
         return False  # na dúvida, não visitar
     if resposta.status_code in (401, 403):
@@ -40,7 +44,24 @@ def pode_visitar(url: str, cliente: httpx.Client) -> bool:
         return True
     leitor = RobotFileParser()
     leitor.parse(resposta.text.splitlines())
-    return leitor.can_fetch(USER_AGENT, url)
+    return leitor
+
+
+def pode_visitar(url: str, cliente: httpx.Client) -> bool:
+    """Respeita o robots.txt do site. Sem robots.txt (404) = permitido.
+
+    Um site que bloqueie o MyOwnCityBot (ou todos os robôs) deixa de ser visitado na
+    execução seguinte, sem mexer no código.
+    """
+    partes = urlparse(url)
+    site = f"{partes.scheme}://{partes.netloc}"
+    cache = _ROBOTS.setdefault(cliente, {})
+    if site not in cache:
+        cache[site] = _regras(site, cliente)
+    regras = cache[site]
+    if isinstance(regras, bool):
+        return regras
+    return regras.can_fetch(USER_AGENT, url)
 
 
 def obter_pagina(url: str, cliente: httpx.Client) -> str:

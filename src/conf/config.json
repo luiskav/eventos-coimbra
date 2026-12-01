@@ -29,7 +29,7 @@
     "outro": "#9AA4AE"
   },
   "logotipo": "logo.png",
-  "contacto": "info.myowncity@gmail.com",
+  "contacto": "info@myowncity.net",
   "url_sugerir": "https://docs.google.com/forms/d/e/1FAIpQLSeUKdkuOso81TxUp0mC4Xxz8cNaVJhlE3x_e5e55cxwbz_TgA/viewform",
   "texto_sobre": "Concertos, desporto, teatro, cinema, exposições e feiras de toda a cidade, juntos numa agenda que se atualiza sozinha todas as manhãs. Escolhe, guarda nos favoritos e partilha com quem vai contigo.",
   "cor_fundo": "#0A0A0A",
@@ -76,5 +76,5 @@
   "url_loja": "",
   "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true},
   "cloudflare_analytics": "e8a178c5b3af4d1186c1f4c08647b206",
-  "data_textos_legais": "2026-11-30"
+  "data_textos_legais": "2026-12-01"
 }
