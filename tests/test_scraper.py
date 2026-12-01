@@ -218,3 +218,33 @@ def test_processar_fonte_grava_com_armazem(monkeypatch):
     sem_url = {**fonte, "url": ""}
     with pytest.raises(fetch.ErroRecolha):
         run.processar_fonte(sem_url, "Coimbra", ensaio=False, offline=True, armazem=armazem)
+
+
+def test_robo_identifica_se_com_contacto():
+    assert "MyOwnCityBot" in fetch.USER_AGENT
+    assert "info@myowncity.net" in fetch.USER_AGENT
+    assert "aminhaempresa" not in fetch.USER_AGENT
+
+
+def test_robots_lido_uma_vez_por_site():
+    pedidos = []
+
+    def responder(pedido):
+        pedidos.append(str(pedido.url))
+        if pedido.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow:\n")
+        return httpx.Response(200, text="ok")
+
+    with fetch.novo_cliente(httpx.MockTransport(responder)) as cliente:
+        for n in range(3):
+            fetch.obter_pagina(f"https://c.pt/evento/{n}", cliente)
+        fetch.obter_pagina("https://d.pt/agenda/", cliente)
+    assert pedidos.count("https://c.pt/robots.txt") == 1
+    assert pedidos.count("https://d.pt/robots.txt") == 1
+
+
+def test_robots_bloqueia_o_nosso_robo_pelo_nome():
+    rotas = {"https://e.pt/robots.txt": (200, "User-agent: MyOwnCityBot\nDisallow: /\n"),
+             "https://e.pt/agenda/": (200, "ok")}
+    with fetch.novo_cliente(transporte(rotas)) as cliente:
+        assert not fetch.pode_visitar("https://e.pt/agenda/", cliente)
