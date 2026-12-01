@@ -32,6 +32,13 @@ Nomes, imagens e marcas dos eventos pertencem aos respetivos autores e organizad
 Os cartazes são usados só para identificar o evento e aparecem sempre com o link para a
 página original.
 
+## Destaques patrocinados
+
+Alguns eventos podem aparecer na faixa **Em destaque**, no topo da agenda, mediante
+pagamento do organizador. Estão sempre identificados como **Patrocinado**, continuam
+também no seu lugar normal da agenda e não mudam a ordem nem os resultados da
+pesquisa. Os destaques nunca geram notificações.
+
 ## Pedidos de correção ou remoção
 
 Se és responsável por um evento ou por uma fonte e queres corrigir informação, retirar

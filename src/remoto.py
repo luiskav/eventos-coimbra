@@ -19,7 +19,7 @@ from config import Config
 NOME_FICHEIRO = "config-remoto.json"
 CHAVE_CACHE = "eventos.config_remoto"
 PERIODOS_VALIDOS = ("hoje", "amanha", "fim_de_semana", "tudo")
-FUNCIONALIDADES = ("gratis", "sugerir", "partilha")
+FUNCIONALIDADES = ("gratis", "sugerir", "partilha", "destaques")
 
 _TEXTO = "texto"
 _LINK = "link"  # https://... (ou mailto: no contacto)

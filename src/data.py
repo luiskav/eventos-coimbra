@@ -126,6 +126,23 @@ class FonteDados:
         except Exception:
             return None
 
+    def ids_destaque(self) -> list[int]:
+        """Ids dos eventos em destaque hoje, pela ordem escolhida.
+
+        O Supabase só devolve as linhas ativas hoje (RLS). Sem Supabase, sem rede ou
+        sem a tabela criada: lista vazia, e a faixa simplesmente não aparece.
+        """
+        if not self.config.tem_supabase:
+            return []
+        consulta = urlencode([("select", "evento_id,ordem"),
+                              ("order", "ordem.asc,inicio.asc")])
+        try:
+            linhas = self.http_get(f"{self.config.supabase_url}/rest/v1/destaques?{consulta}",
+                                   self._cabecalhos())
+            return [int(linha["evento_id"]) for linha in linhas]
+        except Exception:
+            return []
+
     def eventos_exemplo(self, agora_utc: datetime | None = None) -> list[Evento]:
         """Eventos fictícios com datas relativas a hoje (dias=0 é hoje)."""
         agora_utc = agora_utc or datetime.now(UTC)

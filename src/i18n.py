@@ -124,6 +124,7 @@ TEXTOS: dict[str, dict[str, str]] = {
         "privacidade": "Política de privacidade", "termos": "Termos de utilização",
         "atualizar": "Atualizar eventos",
         "projeto_de": "Um projeto {marca}",
+        "em_destaque": "Em destaque", "patrocinado": "Patrocinado",
         "versao": "Versão {versao} · {n} eventos (origem: {origem})",
         "aviso_fonte": ("A informação vem dos sites das salas e entidades. "
                         "Confirma sempre na fonte antes de saíres de casa. "
@@ -190,6 +191,7 @@ TEXTOS: dict[str, dict[str, str]] = {
         "privacidade": "Privacy policy", "termos": "Terms of use",
         "atualizar": "Refresh events",
         "projeto_de": "A {marca} project",
+        "em_destaque": "Featured", "patrocinado": "Sponsored",
         "versao": "Version {versao} · {n} events (source: {origem})",
         "aviso_fonte": ("Event information comes from the venues' own websites. "
                         "Always check the source before you head out. "

@@ -327,6 +327,34 @@ _GRATIS = ("gratuit", "gratis", "entrada livre", "entrada gratuita", "acesso liv
            "free", "sem custo")
 
 
+MAX_DESTAQUES = 3
+
+
+def escolher_destaques(ids: list[int], eventos: list[Evento], agora: datetime | None = None,
+                       categoria: str | None = None, so_gratis: bool = False,
+                       maximo: int = MAX_DESTAQUES) -> list[Evento]:
+    """Os eventos patrocinados a mostrar, pela ordem da tabela `destaques`.
+
+    Só os que a app conhece (publicados), que ainda não passaram e que respeitam os
+    filtros de categoria e Grátis. O período não conta: um destaque da próxima semana
+    aparece também em "Hoje". Sem repetidos e no máximo `maximo`.
+    """
+    por_id = {e.id: e for e in eventos}
+    escolhidos: list[Evento] = []
+    for evento_id in ids:
+        ev = por_id.get(evento_id)
+        if ev is None or ev in escolhidos or ja_passou(ev, agora):
+            continue
+        if categoria and ev.categoria != categoria:
+            continue
+        if so_gratis and not e_gratis(ev):
+            continue
+        escolhidos.append(ev)
+        if len(escolhidos) == maximo:
+            break
+    return escolhidos
+
+
 def e_gratis(evento: Evento) -> bool:
     """'Gratuito', 'Entrada livre', 'Grátis', '0 €'... (mas não '0–3 €')."""
     preco = normalizar(evento.preco or "")
