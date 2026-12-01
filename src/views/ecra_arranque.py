@@ -50,7 +50,10 @@ def _ponto(config) -> ft.Container:
     )
 
 
-def construir(config) -> ft.View:
+def construir(config, textos=None) -> ft.View:
+    """textos: a configuração de onde vem a frase. A app passa a de dentro da app (a mesma
+    com que o site gerou o ecrã HTML), e não a remota guardada da visita anterior, que pode
+    ainda ter a frase antiga: assim as duas frases são sempre iguais."""
     raio_trilho = 39.6 * ESCALA
     trilho = ft.Container(
         width=2 * raio_trilho, height=2 * raio_trilho, border_radius=raio_trilho,
@@ -72,7 +75,7 @@ def construir(config) -> ft.View:
                         theme.secundario(config, config.nome, 15, weight=ft.FontWeight.W_600,
                                          text_align=ft.TextAlign.CENTER),
                         ft.Container(
-                            theme.titulo(config, _frase(config), 26,
+                            theme.titulo(config, _frase(textos or config), 26,
                                          text_align=ft.TextAlign.CENTER),
                             width=420, padding=ft.Padding.symmetric(horizontal=24),
                         ),

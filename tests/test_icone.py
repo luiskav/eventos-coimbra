@@ -57,3 +57,13 @@ def test_animar_roda_e_para(config):
                                  Pagina.views.clear())  # depois da 1.a volta, o ecrã sai
     asyncio.run(ecra_arranque.animar(Pagina, vista, voltas=5))
     assert rodadas == [2 * math.pi]
+
+
+def test_arranque_usa_a_frase_do_site_e_nao_a_remota_antiga(config):
+    """A frase vem da configuração de dentro da app (a mesma do ecrã HTML do site),
+    mesmo que a cópia remota da visita anterior ainda tenha a frase antiga."""
+    from dataclasses import replace
+    base = replace(config, frases_sobre=["Frase nova"])
+    remota_antiga = replace(config, frases_sobre=["Frase antiga"])
+    tudo = textos(ecra_arranque.construir(remota_antiga, textos=base).controls[0])
+    assert "Frase nova" in tudo and "Frase antiga" not in tudo

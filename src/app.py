@@ -101,7 +101,7 @@ class App:
         self.page.on_route_change = self._ao_mudar_rota
         rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
-        arranque = ecra_arranque.construir(cfg)
+        arranque = ecra_arranque.construir(cfg, textos=self.config_base)
         self.page.views.append(arranque)
         self.page.update()
         # o ponto amarelo a rodar, sem atrasar o resto do arranque
