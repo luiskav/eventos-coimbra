@@ -75,7 +75,7 @@ Regras:
 - Usa "gastronomia" para provas de vinho, jantares temáticos ou vínicos, festivais e
   mostras gastronómicas, mercados de produtores e oficinas de culinária.
 - Os links aparecem no texto como [link: URL] e as imagens como [imagem: URL].
-
+{nota}
 Texto da página:
 ---
 {texto}
@@ -96,7 +96,9 @@ def novo_cliente():
 
 
 def extrair_eventos(texto: str, fonte: str, hoje: str, cidade: str = "Coimbra",
-                    categoria: str = "outro", cliente=None, modelo: str = MODELO) -> Resultado:
+                    categoria: str = "outro", cliente=None, modelo: str = MODELO,
+                    nota: str = "") -> Resultado:
+    """`nota`: regra extra desta fonte (campo "nota" do fontes.yaml), ou vazio."""
     cliente = cliente or novo_cliente()
     resposta = cliente.messages.create(
         model=modelo,
@@ -106,7 +108,8 @@ def extrair_eventos(texto: str, fonte: str, hoje: str, cidade: str = "Coimbra",
         messages=[{
             "role": "user",
             "content": INSTRUCOES.format(hoje=hoje, fonte=fonte, cidade=cidade,
-                                         categoria=categoria, texto=texto),
+                                         categoria=categoria, texto=texto,
+                                         nota=f"- {nota.strip()}\n" if nota.strip() else ""),
         }],
     )
     bloco = next((b for b in resposta.content if b.type == "tool_use"), None)

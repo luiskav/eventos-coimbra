@@ -248,3 +248,30 @@ def test_robots_bloqueia_o_nosso_robo_pelo_nome():
              "https://e.pt/agenda/": (200, "ok")}
     with fetch.novo_cliente(transporte(rotas)) as cliente:
         assert not fetch.pode_visitar("https://e.pt/agenda/", cliente)
+
+
+def test_nota_da_fonte_vai_para_as_instrucoes():
+    class Falso:
+        class messages:
+            pedido = None
+
+            @staticmethod
+            def create(**kw):
+                Falso.messages.pedido = kw["messages"][0]["content"]
+                return SimpleNamespace(content=[], usage=None)
+
+    extract.extrair_eventos("texto", "Shotgun", "2026-12-01", cliente=Falso,
+                            nota="Só locais de Coimbra.")
+    assert "- Só locais de Coimbra.\n" in Falso.messages.pedido
+    extract.extrair_eventos("texto", "TAGV", "2026-12-01", cliente=Falso)
+    assert "{nota}" not in Falso.messages.pedido and "- Só locais" not in Falso.messages.pedido
+
+
+def test_fonte_shotgun_tem_nota_de_cidade():
+    from pathlib import Path
+
+    import yaml
+    dados = yaml.safe_load((Path(__file__).resolve().parents[1] / "scraper/fontes.yaml")
+                           .read_text(encoding="utf-8"))
+    fonte = next(f for f in dados["fontes"] if f["id"] == "shotgun-centro")
+    assert "Coimbra" in fonte["nota"] and fonte["ativa"]
