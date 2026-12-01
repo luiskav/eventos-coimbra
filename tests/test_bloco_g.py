@@ -33,10 +33,10 @@ def test_splash_acrescenta_uma_vez():
     original = FIXTURE.read_text(encoding="utf-8")
     novo, msg = splash.aplicar(original)
     assert "acrescentado" in msg
-    assert novo.count('id="ec-splash"') == 1 and "ec-roda" in novo
+    assert novo.count('id="ec-splash"') == 1 and "ec-roda" in novo and "ec-orbita" in novo
     assert novo.index("globalThis.jsConnect") > novo.index('src="python.js"')
     assert "#0A0A0A" in novo and "A preparar a agenda" not in novo
-    assert "Não se passa nada em Coimbra!" in novo  # a 1.a frase do config, logo no HTML
+    assert "não se passa nada em COIMBRA?" in novo  # a 1.a frase do config, logo no HTML
     outra_vez, msg2 = splash.aplicar(novo)
     assert outra_vez == novo and "nada a fazer" in msg2
 

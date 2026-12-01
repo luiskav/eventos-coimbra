@@ -45,14 +45,14 @@ Os ficheiros estão reduzidos ao alfabeto português (cerca de 56 KB cada). Lice
 
 ## Carregamento sem parecer parado
 
-1. **Site:** `scripts/splash.py` acrescenta ao `index.html` um ecrã preto com o anel amarelo a rodar e o logótipo "m." com o ponto a saltitar. Fica até o Python enviar a primeira mensagem (no máximo 90 s).
-2. **App (site e Android):** `views/ecra_arranque.py` mostra o mesmo anel enquanto arranca.
+1. **Site:** `scripts/splash.py` acrescenta ao `index.html` um ecrã preto com o bloco do ícone ao centro, o ponto amarelo a dar a volta e a frase de abertura em letra grande. Fica até o Python enviar a primeira mensagem (no máximo 90 s).
+2. **App (site e Android):** `views/ecra_arranque.py` mostra o mesmo desenho (bloco, ponto a rodar e frase) enquanto arranca.
 3. **Agenda:** se ainda não há eventos, aparecem 4 cartões cinzentos; no Android, aparecem logo os eventos guardados da última vez (`CacheEventos`, em `data.py`).
 
 ## Logótipo
 
-- `src/assets/icon.png` (1024 px): ícone da app Android e do site, "m." sobre preto.
+- `src/assets/icon.png` (1024 px): ícone da app Android e do site: bloco branco com o C de Coimbra recortado e o ponto amarelo no canto, sobre preto. Todos os ficheiros do ícone saem de `scripts/icone.py` (corre `python scripts/icone.py` para os voltar a gerar).
 - `src/assets/logo.png` (512 px, cantos arredondados): página Sobre e temas.
-- `src/assets/marca.png`: só o "m." sobre transparente (ecrã de arranque).
-- `src/assets/favicon.png` (64 px): separador do browser — só o ponto amarelo.
-- `src/assets/icons/` : ícones do site instalado no telemóvel (PWA), com o "m." sobre preto.
+- `src/assets/marca.png` e `scripts/marca_splash.png`: só o bloco com o C, sem o ponto, sobre transparente (ecrãs de abertura; o ponto é desenhado à parte para rodar).
+- `src/assets/favicon.png` (64 px, cantos arredondados): separador do browser.
+- `src/assets/icons/` : ícones do site instalado no telemóvel (PWA), com o ícone sobre preto. `docs/loja/icone-512.png` é o ícone para a ficha da Play Store e `docs/loja/icone.svg` o desenho em vetor.

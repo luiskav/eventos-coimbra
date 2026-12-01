@@ -101,8 +101,11 @@ class App:
         self.page.on_route_change = self._ao_mudar_rota
         rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
-        self.page.views.append(ecra_arranque.construir(cfg))
+        arranque = ecra_arranque.construir(cfg)
+        self.page.views.append(arranque)
         self.page.update()
+        # o ponto amarelo a rodar, sem atrasar o resto do arranque
+        self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
 
         await self.favoritos.carregar()  # FASE 4
         await self.spots.carregar()

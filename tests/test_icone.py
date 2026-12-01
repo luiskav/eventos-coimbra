@@ -1,0 +1,59 @@
+"""Ícone novo (bloco com C e ponto amarelo) e ecrã de abertura com o ponto a rodar."""
+
+import asyncio
+import math
+from pathlib import Path
+
+from PIL import Image
+
+from scripts import icone, splash
+from tests.test_views import textos
+from views import ecra_arranque
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def test_ficheiros_do_icone_existem_com_o_tamanho_certo():
+    for caminho, dados in icone.ficheiros().items():
+        if isinstance(dados, str):
+            assert (RAIZ / caminho).read_text(encoding="utf-8").startswith("<svg")
+            continue
+        largura, altura, _ = dados
+        imagem = Image.open(RAIZ / caminho)
+        assert imagem.size == (largura, altura) and imagem.mode == "RGBA", caminho
+
+
+def test_icone_tem_o_amarelo_no_canto_e_nao_o_m_antigo():
+    imagem = Image.open(RAIZ / "src/assets/icon.png").convert("RGB")
+    vermelho, verde, azul = imagem.getpixel((712, 292))          # centro do ponto
+    assert vermelho > 230 and 180 < verde < 210 and azul < 90     # #F9C441
+    assert imagem.getpixel((330, 512))[0] > 230                    # bloco branco
+
+
+def test_splash_desenha_o_ponto_a_rodar_e_a_frase_grande():
+    html = splash.ecra({**splash._cores(), "frases": ["Quem é que disse?"]})
+    estilo = splash.estilo(splash._cores())
+    assert 'class="ec-orbita"' in html and "Quem é que disse?" in html
+    assert "ec-orbita" in estilo and "clamp(22px" in estilo
+    assert "prefers-reduced-motion" in estilo
+
+
+def test_arranque_tem_a_mesma_frase_e_o_ponto(config):
+    from dataclasses import replace
+    cfg = replace(config, frases_sobre=["Quem é que disse que não se passa nada em COIMBRA?"])
+    vista = ecra_arranque.construir(cfg)
+    assert "Quem é que disse que não se passa nada em COIMBRA?" in textos(vista.controls[0])
+    assert vista.data.rotate.angle == 0
+
+
+def test_animar_roda_e_para(config):
+    vista = ecra_arranque.construir(config)
+    rodadas = []
+
+    class Pagina:
+        views = [vista]
+
+    vista.data.update = lambda: (rodadas.append(vista.data.rotate.angle),
+                                 Pagina.views.clear())  # depois da 1.a volta, o ecrã sai
+    asyncio.run(ecra_arranque.animar(Pagina, vista, voltas=5))
+    assert rodadas == [2 * math.pi]
