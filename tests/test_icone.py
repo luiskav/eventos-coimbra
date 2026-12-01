@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 from scripts import icone, splash
-from tests.test_views import textos
+from tests.test_views import AGORA, criar_app, textos
 from views import ecra_arranque
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -67,3 +67,21 @@ def test_arranque_usa_a_frase_do_site_e_nao_a_remota_antiga(config):
     remota_antiga = replace(config, frases_sobre=["Frase antiga"])
     tudo = textos(ecra_arranque.construir(remota_antiga, textos=base).controls[0])
     assert "Frase nova" in tudo and "Frase antiga" not in tudo
+
+
+def test_site_diz_que_e_portugues_e_nao_pede_traducao():
+    html = (RAIZ / "tests/fixtures/flet_index.html").read_text(encoding="utf-8")
+    novo, _ = splash.aplicar(html)
+    assert '<html lang="pt-PT" translate="no">' in novo
+    assert '<meta name="google" content="notranslate">' in novo
+    assert splash.sem_traducao(novo) == novo  # aplicar duas vezes não duplica nada
+
+
+def test_imagem_ocupa_a_largura_toda_do_cartao(config, eventos):
+    import flet as ft
+
+    from views.componentes import cartao_evento
+    app, _ = criar_app(config, eventos)
+    app.ecra_largo = lambda: True
+    cartao = cartao_evento(app, eventos[0], AGORA.date())
+    assert cartao.content.horizontal_alignment == ft.CrossAxisAlignment.STRETCH

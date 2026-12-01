@@ -49,10 +49,11 @@ def construir(app, evento: Evento) -> ft.View:
             bgcolor=cfg.cor_destaque, border_radius=12,
             padding=ft.Padding.symmetric(horizontal=14, vertical=10),
         ))
-    conteudo.append(ft.Container(
-        imagem_evento(cfg, evento, 220),
+    # Dentro de uma Row com expand: a imagem ocupa a largura toda, seja horizontal ou vertical
+    conteudo.append(ft.Row([ft.Container(
+        imagem_evento(cfg, evento, 220), expand=True,
         border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-    ))
+    )]))
     conteudo += [
         theme.etiqueta_categoria(cfg, evento.categoria),
         theme.titulo(cfg, evento.titulo, 28, selectable=True),
