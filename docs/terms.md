@@ -18,12 +18,27 @@ announced on the websites of venues, organisations and cultural agendas. It is r
 - We do not sell tickets and are not responsible for organising the events.
 - Event titles and descriptions are shown in their original language.
 
+## How we collect the information
+
+- We use an automated program that identifies itself as **MyOwnCityBot** and reads only
+  public event pages, with pauses between requests, a few times a day.
+- The program respects each site's `robots.txt` file. To stop your site being read,
+  block `MyOwnCityBot` in that file or ask us by email.
+- We keep only the practical details of each event (title, date, time, venue, price
+  and link) and a short summary we write ourselves. We do not copy full texts.
+
 ## Third-party content
 
 Event names, images and trademarks belong to their respective authors and organisers.
-The descriptions are our own summaries. If you are responsible for an event or a source
-and want information corrected or content removed, write to {contacto}: we will handle
-the request as quickly as possible.
+Posters are used only to identify the event and always appear with a link to the
+original page.
+
+## Requests to correct or remove content
+
+If you are responsible for an event or a source and want information corrected, an
+event or image removed, or your source no longer used, write to {contacto}. We remove
+the content within 3 working days of the request and stop reading the source if that
+is what you ask.
 
 ## Use
 

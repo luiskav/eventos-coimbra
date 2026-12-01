@@ -126,7 +126,9 @@ TEXTOS: dict[str, dict[str, str]] = {
         "projeto_de": "Um projeto {marca}",
         "versao": "Versão {versao} · {n} eventos (origem: {origem})",
         "aviso_fonte": ("A informação vem dos sites das salas e entidades. "
-                        "Confirma sempre na fonte antes de saíres de casa."),
+                        "Confirma sempre na fonte antes de saíres de casa. "
+                        "És responsável por uma fonte e queres corrigir ou retirar "
+                        "conteúdo? Escreve-nos pelo Contacto."),
         "texto_copiado": "Texto copiado. Já podes colar.",
         # arranque
         "a_preparar": "A preparar a agenda…",
@@ -190,7 +192,9 @@ TEXTOS: dict[str, dict[str, str]] = {
         "projeto_de": "A {marca} project",
         "versao": "Version {versao} · {n} events (source: {origem})",
         "aviso_fonte": ("Event information comes from the venues' own websites. "
-                        "Always check the source before you head out."),
+                        "Always check the source before you head out. "
+                        "Run one of these sources and want something corrected or "
+                        "removed? Write to us via Contact."),
         "texto_copiado": "Text copied. You can paste it now.",
         "a_preparar": "Getting the events ready…",
     },
