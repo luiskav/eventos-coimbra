@@ -138,3 +138,29 @@ def test_mesmo_filme_em_cinemas_diferentes_nao_e_repetido():
              {"titulo": "Exposição: Sob Mares Frágeis", "inicio": "2026-09-25T14:00:00+00:00",
               "fim": "2027-03-31T17:00:00+00:00",
               "local": "UC Exploratório - Rotunda das Lages, Coimbra"})
+
+
+def test_songkick_artista_at_sala_e_o_mesmo_concerto():
+    from scraper.repetidos import provavel_repetido
+
+    songkick = {"titulo": "Aurea at Convento São Francisco",
+                "inicio": "2026-12-22T00:00:00+00:00",
+                "local": "Convento São Francisco, Coimbra, Portugal"}
+    tarefa = {"titulo": "Aurea | Christmas Movie Songs", "inicio": "2026-12-22T21:30:00+00:00",
+              "local": "Convento São Francisco – Grande Auditório, Coimbra"}
+    assert provavel_repetido(songkick, tarefa)
+    outro_dia = dict(tarefa, inicio="2026-12-23T21:30:00+00:00")
+    assert not provavel_repetido(songkick, outro_dia)
+    outro_artista = dict(tarefa, titulo="Bárbara Tinoco | Christmas Songs")
+    assert not provavel_repetido(songkick, outro_artista)
+
+
+def test_filmes_diferentes_no_mesmo_cinema_nao_sao_repetidos():
+    from scraper.repetidos import provavel_repetido
+
+    base = {"inicio": "2026-11-26T15:00:00+00:00", "fim": "2026-12-02T23:59:00+00:00",
+            "local": "Cinemas NOS Alma Shopping, Coimbra"}
+    verity = dict(base, titulo="Verity — Cinemas NOS Alma Shopping")
+    viana = dict(base, titulo="Viana - A Lenda dos Corações de Ouro — Cinemas NOS Alma Shopping")
+    assert not provavel_repetido(verity, viana)
+    assert provavel_repetido(verity, dict(base, titulo="Verity – Cinemas NOS Alma Shopping"))

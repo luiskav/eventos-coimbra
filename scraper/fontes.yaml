@@ -100,6 +100,25 @@ fontes:
     seletor: ""
     ativa: true
 
+  # Liquidâmbar (Praça da República 28): concertos, jam sessions, jazz, forró,
+  # exposições. O bar anuncia sobretudo no Facebook/Instagram; a página da sala no
+  # ma.to junta esses eventos com data e hora, legível sem login.
+  - id: liquidambar
+    nome: Liquidâmbar (via ma.to)
+    url: https://ma.to/venue/liquidambar_coimbra
+    categoria: musica
+    seletor: ""
+    ativa: true
+
+  # The Murphy's Irish Pub (Rua Almeida Garrett 1): concertos e stand-up em inglês
+  # (Comedy Cachet). Página do bar no Viral Agenda.
+  - id: murphys
+    nome: The Murphy's Irish Pub (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/murphyscoimbra
+    categoria: musica
+    seletor: ""
+    ativa: true
+
   # Fnac Fórum Coimbra: concertos, comedy nights, apresentações de livros.
   - id: fnac-coimbra
     nome: Fnac Fórum Coimbra (via Viral Agenda)
