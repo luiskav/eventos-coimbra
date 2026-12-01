@@ -57,9 +57,9 @@ def test_pesquisa_ignora_categoria_e_gratis_e_repoe_depois(config):
     ecra = app.ecra_agenda
     ecra._escolher_categoria("desporto")
     ecra.pesquisar("fado")
-    assert ecra.categoria is None and "Noite de Fado" in textos(ecra.lista)
+    assert not ecra.categorias and "Noite de Fado" in textos(ecra.lista)
     ecra.pesquisar("")
-    assert ecra.categoria == "desporto" and ecra.periodo == "hoje"
+    assert ecra.categorias == {"desporto"} and ecra.periodo == "hoje"
 
 
 def test_filtro_escolhido_durante_a_pesquisa_fica(config):
@@ -68,7 +68,7 @@ def test_filtro_escolhido_durante_a_pesquisa_fica(config):
     ecra.pesquisar("fado")
     ecra._escolher_categoria("musica")
     ecra.pesquisar("")
-    assert ecra.categoria == "musica" and ecra.periodo == "tudo"
+    assert ecra.categorias == {"musica"} and ecra.periodo == "tudo"
 
 
 def test_tudo_poe_o_que_ja_decorre_no_fim(config):
@@ -89,5 +89,18 @@ def test_sem_resultados_mostra_limpar_filtros(config):
     ecra._escolher_categoria("desporto")
     assert "Limpar filtros" in textos(ecra.lista)
     ecra.limpar_filtros()
-    assert ecra.categoria is None and ecra.periodo == "tudo"
+    assert not ecra.categorias and ecra.periodo == "tudo"
     assert "Fado no Largo" in textos(ecra.lista)
+
+
+def test_cruz_apaga_a_pesquisa_toda_e_repoe_os_filtros(config):
+    app, _ = criar_app(config, _eventos())
+    ecra = app.ecra_agenda
+    assert not ecra.botao_limpar.visible  # sem texto, sem cruz
+    ecra._escolher_categoria("desporto")
+    ecra.pesquisa.value = "fado"
+    ecra.pesquisar("fado")
+    assert ecra.botao_limpar.visible and ecra.texto == "fado"
+    ecra._limpar_pesquisa()
+    assert ecra.pesquisa.value == "" and ecra.texto == "" and not ecra.botao_limpar.visible
+    assert ecra.categorias == {"desporto"}  # voltam os filtros de antes da pesquisa
