@@ -1,15 +1,30 @@
 """Ecrã de arranque (bloco G, passo 26).
 
 Mostrado logo que a app abre, enquanto os eventos são lidos. Usa o mesmo desenho
-do ecrã de carregamento da página HTML (scripts/splash.py): logótipo ao centro,
-anel amarelo a rodar e a frase "A preparar a agenda…". Assim, a passagem da
-página para a app não se nota.
+do ecrã de carregamento da página HTML (scripts/splash.py): o bloco com o C ao
+centro, o ponto amarelo a dar a volta e a frase de abertura em letra grande.
+Assim, a passagem da página para a app não se nota.
 """
+
+import asyncio
+import math
 
 import flet as ft
 
 import theme
 from i18n import t
+
+CAIXA = 156                      # o mesmo tamanho do desenho do site
+ESCALA = CAIXA / 132             # o site desenha numa caixa de 132 (de -6 a 126)
+# Ponto amarelo (as mesmas medidas de PONTO em scripts/splash.py), na caixa de 120
+PONTO_X, PONTO_Y, PONTO_R, CONTORNO = 86.67, 30.67, 9.33, 4
+VOLTA_MS = 1200                  # a volta; a seguir fica parado no canto até à próxima
+PAUSA_S = 0.4
+
+
+def _px(valor: float) -> float:
+    """Medida da caixa de 120 do site em píxeis deste ecrã."""
+    return (valor + 6) * ESCALA
 
 
 def _frase(config) -> str:
@@ -18,26 +33,49 @@ def _frase(config) -> str:
     return frases[0] if frases else t("a_preparar")
 
 
-def construir(config) -> ft.View:
-    anel = ft.ProgressRing(
-        width=120, height=120, stroke_width=4,
-        color=config.cor_destaque, bgcolor=config.cor_superficie_2,
-        stroke_cap=ft.StrokeCap.ROUND,
+def _ponto(config) -> ft.Container:
+    """O ponto amarelo com o contorno da cor do fundo, numa camada que roda à volta do centro."""
+    raio = (PONTO_R + CONTORNO) * ESCALA
+    bola = ft.Container(
+        width=2 * raio, height=2 * raio, border_radius=raio,
+        bgcolor=config.cor_destaque,
+        border=ft.Border.all(CONTORNO * ESCALA, config.cor_fundo),
+        left=_px(PONTO_X) - raio, top=_px(PONTO_Y) - raio,
     )
-    monograma = ft.Image(src="marca.png", width=64)  # logótipo "m." da My Own City
-    return ft.View(
+    return ft.Container(
+        content=ft.Stack([bola], width=CAIXA, height=CAIXA),
+        width=CAIXA, height=CAIXA,
+        rotate=ft.Rotate(0, alignment=ft.Alignment.CENTER),
+        animate_rotation=ft.Animation(VOLTA_MS, ft.AnimationCurve.EASE_IN_OUT),
+    )
+
+
+def construir(config) -> ft.View:
+    raio_trilho = 39.6 * ESCALA
+    trilho = ft.Container(
+        width=2 * raio_trilho, height=2 * raio_trilho, border_radius=raio_trilho,
+        border=ft.Border.all(2 * ESCALA, config.cor_superficie_2),
+        left=CAIXA / 2 - raio_trilho, top=CAIXA / 2 - raio_trilho,
+    )
+    lado = 64 * ESCALA
+    bloco = ft.Image(src="marca.png", width=lado, height=lado,  # bloco com o C, sem o ponto
+                     left=CAIXA / 2 - lado / 2, top=CAIXA / 2 - lado / 2)
+    ponto = _ponto(config)
+    vista = ft.View(
         route="/arranque",
         bgcolor=config.cor_fundo,
         controls=[
             ft.Container(
                 content=ft.Column(
                     [
-                        ft.Stack([anel, ft.Container(monograma, width=120, height=120,
-                                                     alignment=ft.Alignment.CENTER)],
-                                 width=120, height=120),
-                        theme.destaque(config, config.nome, 17),
-                        theme.secundario(config, _frase(config), 13,
+                        ft.Stack([trilho, bloco, ponto], width=CAIXA, height=CAIXA),
+                        theme.secundario(config, config.nome, 15, weight=ft.FontWeight.W_600,
                                          text_align=ft.TextAlign.CENTER),
+                        ft.Container(
+                            theme.titulo(config, _frase(config), 26,
+                                         text_align=ft.TextAlign.CENTER),
+                            width=420, padding=ft.Padding.symmetric(horizontal=24),
+                        ),
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     alignment=ft.MainAxisAlignment.CENTER,
@@ -49,3 +87,23 @@ def construir(config) -> ft.View:
         ],
         padding=0,
     )
+    vista.data = ponto  # para animar(): a camada que roda
+    return vista
+
+
+async def animar(pagina, vista: ft.View, voltas: int = 60) -> None:
+    """Põe o ponto a dar voltas enquanto este ecrã estiver à vista (no máximo `voltas`).
+
+    Para sozinho quando a agenda substitui o ecrã de arranque. Uma falha nunca chega
+    ao resto da app: o ecrã fica apenas parado.
+    """
+    ponto = vista.data
+    for _ in range(voltas):
+        if vista not in pagina.views:
+            return
+        try:
+            ponto.rotate.angle += 2 * math.pi
+            ponto.update()
+        except Exception:
+            return
+        await asyncio.sleep(VOLTA_MS / 1000 + PAUSA_S)

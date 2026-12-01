@@ -52,26 +52,26 @@ def estilo(c: dict) -> str:
     gap: 22px; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
     sans-serif; transition: opacity .35s ease; }}
   #ec-splash.ec-sai {{ opacity: 0; pointer-events: none; }}
-  #ec-splash .ec-nome {{ color: {c['texto']}; font-size: 17px; font-weight: 600;
-    letter-spacing: -.2px; text-align: center; }}
-  #ec-splash .ec-frase {{ color: {c['texto_2']}; font-size: 13px; margin-top: 6px;
-    text-align: center; max-width: 300px; padding: 0 16px; min-height: 36px;
-    }}
-  @keyframes ec-roda {{ to {{ transform: rotate(360deg); }} }}
-  @keyframes ec-pulsa {{ 0%, 100% {{ opacity: .55; }} 50% {{ opacity: 1; }} }}
-  @keyframes ec-salta {{ 0%, 100% {{ transform: translateY(0); }}
-    45% {{ transform: translateY(-7px); }} 60% {{ transform: translateY(0); }}
-    70% {{ transform: translateY(-2px); }} }}
-  #ec-splash .ec-anel {{ transform-origin: 60px 60px; animation: ec-roda 1.1s linear infinite; }}
-  #ec-splash .ec-ponto {{ animation: ec-salta 1.1s ease-in-out infinite; }}
+  #ec-splash .ec-nome {{ color: {c['texto_2']}; font-size: 15px; font-weight: 600;
+    letter-spacing: .4px; text-align: center; }}
+  #ec-splash .ec-frase {{ color: {c['texto']}; font-size: clamp(22px, 6vw, 30px);
+    font-weight: 700; line-height: 1.2; letter-spacing: -.4px; margin-top: 10px;
+    text-align: center; max-width: 420px; padding: 0 24px; min-height: 72px; }}
+  /* o ponto amarelo dá uma volta ao bloco e para no canto, como no ícone */
+  @keyframes ec-roda {{ 0% {{ transform: rotate(0deg); }}
+    75%, 100% {{ transform: rotate(360deg); }} }}
+  #ec-splash .ec-orbita {{ transform-origin: 60px 60px;
+    animation: ec-roda 1.6s cubic-bezier(.65, 0, .35, 1) infinite; }}
   @media (prefers-reduced-motion: reduce) {{
-    #ec-splash .ec-anel, #ec-splash .ec-ponto {{ animation: none; }}
+    #ec-splash .ec-orbita {{ animation: none; }}
   }}
 </style>"""
 
 
-# Logótipo "m" (sem o ponto, que é desenhado à parte para saltitar), embutido em base64
+# O bloco com o C (sem o ponto, que é desenhado à parte para rodar), embutido em base64.
+# Gerado por scripts/icone.py. PONTO: centro x, centro y, raio e contorno, numa caixa de 120.
 MARCA = base64.b64encode((Path(__file__).parent / "marca_splash.png").read_bytes()).decode()
+PONTO = (86.67, 30.67, 9.33, 4)
 
 
 def _primeira(frases) -> str:
@@ -80,14 +80,13 @@ def _primeira(frases) -> str:
 
 def ecra(c: dict) -> str:
     return f"""<div id="ec-splash" role="status" aria-label="A carregar">
-  <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="52" fill="none" stroke="{c['superficie_2']}" stroke-width="4"/>
-    <circle class="ec-anel" cx="60" cy="60" r="52" fill="none" stroke="{c['destaque']}"
-      stroke-width="4" stroke-linecap="round" stroke-dasharray="80 247"/>
-    <g class="ec-mono">
-      <image href="data:image/png;base64,{MARCA}" x="28" y="42.5" width="64" height="35"/>
+  <svg width="156" height="156" viewBox="-6 -6 132 132" aria-hidden="true">
+    <circle cx="60" cy="60" r="39.6" fill="none" stroke="{c['superficie_2']}" stroke-width="2"/>
+    <image href="data:image/png;base64,{MARCA}" x="28" y="28" width="64" height="64"/>
+    <g class="ec-orbita">
+      <circle cx="{PONTO[0]}" cy="{PONTO[1]}" r="{PONTO[2] + PONTO[3]}" fill="{c['fundo']}"/>
+      <circle cx="{PONTO[0]}" cy="{PONTO[1]}" r="{PONTO[2]}" fill="{c['destaque']}"/>
     </g>
-    <circle class="ec-ponto" cx="85.9" cy="71.4" r="6.1" fill="{c['destaque']}"/>
   </svg>
   <div>
     <div class="ec-nome">{c['nome']}</div>
