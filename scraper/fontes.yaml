@@ -137,6 +137,35 @@ fontes:
     seletor: ""
     ativa: true
 
+  # Conservatório de Música de Coimbra (Rua Pedro Nunes): o site da escola não tem agenda.
+  # Os concertos e musicais no auditório são anunciados pelos promotores; a página do
+  # local no Viral Agenda junta-os todos.
+  - id: conservatorio
+    nome: Conservatório de Música de Coimbra – Auditório (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/1766807683552016
+    categoria: musica
+    seletor: ""
+    nota: >-
+      A página do local mostra também eventos já passados (secção "Passados"), sem ano:
+      ignora-os. O local é sempre "Conservatório de Música de Coimbra – Auditório,
+      Rua Pedro Nunes, Coimbra". Musicais infantis são categoria familia.
+    ativa: true
+
+  # Centro Cultural Penedo da Saudade (Politécnico de Coimbra, Av. Marnoco e Sousa 30):
+  # exposições, Música ao Centro, Quinta com Curtas, Conversa de Viajantes, oficinas.
+  # Não tem agenda própria fácil de ler; a página do local no Viral Agenda tem tudo.
+  - id: penedo-saudade
+    nome: Centro Cultural Penedo da Saudade (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/v-CentroCulturalPenedodaSaudade
+    categoria: exposicao
+    seletor: ""
+    nota: >-
+      A página do local mostra também eventos já passados (secção "Passados"), sem ano:
+      ignora-os. O local é sempre "Centro Cultural Penedo da Saudade, Av. Marnoco e
+      Sousa 30, Coimbra". Concertos (Música ao Centro) são musica, Quinta com Curtas é
+      cinema, conversas e oficinas são academico, oficinas para crianças são familia.
+    ativa: true
+
   # Shotgun (bilheteira de concertos e festas): DESLIGADA, bloqueia o robô (erro 429).
   # Eventos do Shotgun entram pela Google Sheet (fonte "manual").
   # Página da região Centro. Mostra também
