@@ -88,7 +88,8 @@ def processar_fonte(fonte: dict, cidade: str, ensaio: bool, offline: bool,
     # 2. limpar e 3. extrair com o Claude
     texto = fetch.limpar_html(html, base_url, fonte.get("seletor") or "")
     argumentos = dict(texto=texto, fonte=fonte["nome"], hoje=agora.date().isoformat(),
-                      cidade=cidade, categoria=fonte.get("categoria", "outro"))
+                      cidade=cidade, categoria=fonte.get("categoria", "outro"),
+                      nota=fonte.get("nota") or "")
     if offline:
         resultado = ClaudeFalso(FIXTURES / f"{fonte['id']}.json", agora.date()).extrair(
             **argumentos)

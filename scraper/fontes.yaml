@@ -127,6 +127,32 @@ fontes:
     seletor: ""
     ativa: true
 
+  # Casa das Caldeiras (Rua Padre António Vieira): Caldeiras Comedy Club, concertos,
+  # fado de Coimbra e exposições da Ordem dos Arquitectos. Página no Viral Agenda.
+  # Muitos eventos só aparecem no Instagram/Facebook: esses entram pela Google Sheet.
+  - id: casa-caldeiras
+    nome: Casa das Caldeiras (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/200759169952357
+    categoria: teatro
+    seletor: ""
+    ativa: true
+
+  # Shotgun (bilheteira de concertos e festas): página da região Centro. Mostra também
+  # Aveiro, Leiria, etc. e só os ~14 eventos mais próximos (o resto aparece com "Ver mais",
+  # por JavaScript): os mais distantes entram à medida que a data se aproxima.
+  - id: shotgun-centro
+    nome: Shotgun (região Centro)
+    url: https://shotgun.live/pt-pt/cities/center-pt
+    categoria: musica
+    seletor: ""
+    nota: >-
+      Esta página mistura cidades da região Centro e a cidade aparece só como "Centro".
+      Aceita um evento só se o local for claramente em Coimbra (ex.: Casa das Caldeiras,
+      Rugby Lounge Club, Salão Brazil, LIT Coimbra, NB Club, TAGV, Convento São Francisco)
+      ou se o título disser Coimbra; na dúvida, ignora-o. "58 Club - Aveiro" e
+      "Guilt Leiria" não são Coimbra.
+    ativa: true
+
   # Introdução manual: uma Google Sheet onde se escrevem eventos à mão.
   # Sem Claude e sem custo. Ver docs/MANUAL.md.
   # A folha tem de estar partilhada como "Qualquer pessoa com o link: Leitor".

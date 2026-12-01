@@ -14,6 +14,9 @@
      (RSS, iCal) ou deixa a fonte para depois.
 3. **Guardar uma cópia da página** em `tests/fixtures/<id>.html` (no browser: Guardar como).
 4. **Acrescentar ao `scraper/fontes.yaml`** com `ativa: false`.
+   Se a página precisar de uma regra só para ela (ex.: mistura cidades), escreve-a no
+   campo opcional `nota`: vai para as instruções do Claude dessa fonte. Exemplo na fonte
+   `shotgun-centro`.
 5. **Ensaio** (gasta uma fração de cêntimo da chave de desenvolvimento):
    ```bash
    python -m scraper.run --fonte <id> --ensaio
