@@ -7,7 +7,8 @@ maneira. Duas fontes escrevem muitas vezes o mesmo evento de forma diferente:
 Aqui decide-se se dois eventos são, provavelmente, o mesmo.
 
 Regras (todas têm de se cumprir):
-  1. Nomes parecidos: pelo menos 60 % das palavras do nome mais curto aparecem no outro.
+  1. Nomes parecidos: pelo menos 60 % das palavras do nome mais curto aparecem no outro
+     (sem contar o "at <sala>" que o Songkick junta ao nome do artista).
   2. Datas compatíveis:
      - eventos de um dia: mesmo dia (hora de Lisboa) e início a menos de 60 minutos,
        ou um deles sem hora (00:00);
@@ -15,6 +16,7 @@ Regras (todas têm de se cumprir):
        os locais são o mesmo (ex.: o mesmo filme no Fórum e no Alma são dois cartões).
 """
 
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -48,8 +50,17 @@ def palavras(titulo: str) -> set[str]:
     return {p for p in normalizar(titulo).split() if len(p) > 1 and p not in _GENERICAS}
 
 
+def _sem_sala(titulo: str) -> set[str]:
+    """Palavras do nome sem a sala que algumas fontes lhe juntam:
+    "Aurea at Convento São Francisco" (Songkick) -> {"aurea"};
+    "Verity — Cinemas NOS Alma Shopping" (tarefa Cinema) -> {"verity"}."""
+    titulo = re.split(r"\s+(?:at|@)\s+", titulo or "", maxsplit=1, flags=re.I)[0]
+    partes = re.split(r"\s+[—–-]\s+(?=cinemas?\b)", titulo, maxsplit=1, flags=re.I)
+    return palavras(partes[0])
+
+
 def semelhanca(a: str, b: str) -> float:
-    pa, pb = palavras(a), palavras(b)
+    pa, pb = _sem_sala(a), _sem_sala(b)
     if not pa or not pb:
         return 0.0
     return len(pa & pb) / min(len(pa), len(pb))
