@@ -34,7 +34,7 @@ class EcraAgenda:
         self.app = app
         cfg = app.config
         self.periodo = cfg.periodo_inicial if cfg.periodo_inicial in agenda.PERIODOS else "hoje"
-        self.categoria: str | None = None
+        self.categorias: frozenset[str] = frozenset()  # várias ao mesmo tempo (união)
         self.texto = ""
         # filtros de antes da pesquisa (período, categoria, grátis), repostos ao apagar o texto
         self.antes_da_pesquisa: tuple | None = None
@@ -43,8 +43,8 @@ class EcraAgenda:
         self.datas: tuple | None = None  # (data de início, data de fim), ambas incluídas
         self.mexido = False  # a pessoa já escolheu filtros ou pesquisou
         if anterior is not None:
-            self.periodo, self.categoria, self.texto = (anterior.periodo, anterior.categoria,
-                                                        anterior.texto)
+            self.periodo, self.categorias, self.texto = (anterior.periodo, anterior.categorias,
+                                                         anterior.texto)
             self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
             self.antes_da_pesquisa = anterior.antes_da_pesquisa
             self.mexido = True
@@ -55,8 +55,15 @@ class EcraAgenda:
         self.subtitulo = theme.secundario(cfg, "", 14)
         # FASE 4: pesquisa por texto. O fundo e os cantos arredondados vêm do Container:
         # um TextField "filled" sem borda desenha o fundo com cantos retos.
+        # Cruz para apagar o texto todo de uma vez (só aparece quando há texto)
+        self.botao_limpar = ft.IconButton(
+            icon=ft.Icons.CLOSE_ROUNDED, icon_size=18, icon_color=cfg.cor_texto_2,
+            tooltip=t("limpar_pesquisa"), visible=bool(self.texto),
+            on_click=self._limpar_pesquisa,
+        )
         self.pesquisa = ft.TextField(
             value=self.texto,
+            suffix=self.botao_limpar,
             hint_text=t("pesquisar"),
             prefix_icon=ft.Icons.SEARCH,
             dense=True,
@@ -110,6 +117,11 @@ class EcraAgenda:
     def _ao_pesquisar(self, e):
         self.pesquisar(e.control.value or "")
 
+    def _limpar_pesquisa(self, e=None):
+        """A cruz da caixa de pesquisa: apaga o texto todo e volta aos filtros de antes."""
+        self.pesquisa.value = ""
+        self.pesquisar("")
+
     @property
     def por_pagina(self) -> int:
         return self.app.config.por_pagina or POR_PAGINA
@@ -122,12 +134,13 @@ class EcraAgenda:
         texto = texto.strip()
         self.mexido = True
         if texto and not self.texto:
-            self.antes_da_pesquisa = (self.periodo, self.categoria, self.so_gratis)
-            self.periodo, self.categoria, self.so_gratis = "tudo", None, False
+            self.antes_da_pesquisa = (self.periodo, self.categorias, self.so_gratis)
+            self.periodo, self.categorias, self.so_gratis = "tudo", frozenset(), False
         elif not texto and self.texto and self.antes_da_pesquisa:
-            self.periodo, self.categoria, self.so_gratis = self.antes_da_pesquisa
+            self.periodo, self.categorias, self.so_gratis = self.antes_da_pesquisa
             self.antes_da_pesquisa = None
         self.texto = texto
+        self.botao_limpar.visible = bool(texto)
         self.limite = self.por_pagina
         self.atualizar(redesenhar=True)
 
@@ -139,7 +152,7 @@ class EcraAgenda:
         self.limite = self.por_pagina
 
     def limpar_filtros(self, e=None):
-        self.categoria, self.so_gratis, self.periodo = None, False, "tudo"
+        self.categorias, self.so_gratis, self.periodo = frozenset(), False, "tudo"
         self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
@@ -171,8 +184,9 @@ class EcraAgenda:
                     datetime(fim.year, fim.month, fim.day) + timedelta(days=1))
         return agenda.intervalo(self.periodo, self.app.agora())
 
-    def _escolher_categoria(self, categoria: str | None):
-        self.categoria = None if categoria == self.categoria else categoria
+    def _escolher_categoria(self, categoria: str):
+        """Liga ou desliga uma categoria; as outras escolhidas mantêm-se (união)."""
+        self.categorias = self.categorias ^ {categoria}
         self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
@@ -190,7 +204,7 @@ class EcraAgenda:
         return agenda.filtrar(
             self.app.eventos,
             entre=self.intervalo(),
-            categoria=self.categoria,
+            categoria=self.categorias,
             texto=self.texto,
             agora=self.app.agora(),
             so_gratis=self.so_gratis,
@@ -226,7 +240,7 @@ class EcraAgenda:
             theme.pilula(cfg, t("gratis"), self.so_gratis, icone=ft.Icons.MONEY_OFF,
                          on_click=self._alternar_gratis)
         ] if cfg.ativo("gratis") else []) + [
-            theme.pilula(cfg, rotulo, codigo == self.categoria,
+            theme.pilula(cfg, rotulo, codigo in self.categorias,
                          icone=theme.icone_categoria(codigo),
                          on_click=lambda e, c=codigo: self._escolher_categoria(c))
             for codigo, rotulo in cfg.categorias_idioma().items()
@@ -266,7 +280,7 @@ class EcraAgenda:
                 ))
             if not visiveis:
                 controlos.append(mensagem_vazia(self.app, t("sem_eventos")))
-                if self.categoria or self.so_gratis or self.periodo != "tudo":
+                if self.categorias or self.so_gratis or self.periodo != "tudo":
                     controlos.append(ft.Container(
                         theme.botao(self.app.config, t("limpar_filtros"),
                                     ft.Icons.FILTER_ALT_OFF, on_click=self.limpar_filtros),
@@ -286,7 +300,7 @@ class EcraAgenda:
             return []
         agora = app.agora()
         eventos = agenda.escolher_destaques(app.destaques, app.eventos, agora,
-                                            self.categoria, self.so_gratis)
+                                            self.categorias, self.so_gratis)
         return [faixa_destaques(app, eventos, agora.date())] if eventos else []
 
     def _faixas(self) -> list[ft.Control]:

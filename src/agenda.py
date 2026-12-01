@@ -6,6 +6,7 @@ Por isso são fáceis de testar com pytest (tests/test_agenda.py).
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import quote, urlencode, urlparse
 
@@ -98,17 +99,25 @@ def decorre_em(evento: Evento, inicio: datetime, fim: datetime) -> bool:
     return ev_inicio < fim and ev_fim >= inicio
 
 
+def _categorias(categoria) -> frozenset[str]:
+    """Uma categoria (texto), várias (conjunto ou lista) ou nenhuma (None/vazio)."""
+    if not categoria:
+        return frozenset()
+    return frozenset([categoria]) if isinstance(categoria, str) else frozenset(categoria)
+
+
 def filtrar(
     eventos: list[Evento],
     periodo: str | None = None,
-    categoria: str | None = None,
+    categoria: str | Iterable[str] | None = None,
     texto: str = "",
     agora: datetime | None = None,
     entre: tuple[datetime, datetime] | None = None,
     so_gratis: bool = False,
 ) -> list[Evento]:
     """entre = (início, fim exclusivo) em hora local; tem prioridade sobre o período.
-    so_gratis = só os eventos de entrada livre (ideia 2 do Palcus)."""
+    categoria = uma ou várias: o evento entra se for de qualquer uma delas (união).
+    so_gratis = só os eventos de entrada livre, por cima das categorias (interseção)."""
     agora = agora or agora_local()
     resultado = eventos
     if periodo and not entre:
@@ -116,8 +125,9 @@ def filtrar(
     if entre:
         inicio, fim = entre
         resultado = [e for e in resultado if decorre_em(e, inicio, fim)]
-    if categoria:
-        resultado = [e for e in resultado if e.categoria == categoria]
+    escolhidas = _categorias(categoria)
+    if escolhidas:  # união: basta o evento ser de uma das categorias escolhidas
+        resultado = [e for e in resultado if e.categoria in escolhidas]
     if so_gratis:
         resultado = [e for e in resultado if e_gratis(e)]
     palavras = normalizar(texto).split()
@@ -331,7 +341,7 @@ MAX_DESTAQUES = 3
 
 
 def escolher_destaques(ids: list[int], eventos: list[Evento], agora: datetime | None = None,
-                       categoria: str | None = None, so_gratis: bool = False,
+                       categoria: str | Iterable[str] | None = None, so_gratis: bool = False,
                        maximo: int = MAX_DESTAQUES) -> list[Evento]:
     """Os eventos patrocinados a mostrar, pela ordem da tabela `destaques`.
 
@@ -345,7 +355,7 @@ def escolher_destaques(ids: list[int], eventos: list[Evento], agora: datetime | 
         ev = por_id.get(evento_id)
         if ev is None or ev in escolhidos or ja_passou(ev, agora):
             continue
-        if categoria and ev.categoria != categoria:
+        if _categorias(categoria) and ev.categoria not in _categorias(categoria):
             continue
         if so_gratis and not e_gratis(ev):
             continue
