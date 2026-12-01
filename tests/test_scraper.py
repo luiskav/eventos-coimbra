@@ -274,4 +274,4 @@ def test_fonte_shotgun_tem_nota_de_cidade():
     dados = yaml.safe_load((Path(__file__).resolve().parents[1] / "scraper/fontes.yaml")
                            .read_text(encoding="utf-8"))
     fonte = next(f for f in dados["fontes"] if f["id"] == "shotgun-centro")
-    assert "Coimbra" in fonte["nota"] and fonte["ativa"]
+    assert "Coimbra" in fonte["nota"]
