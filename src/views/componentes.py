@@ -141,7 +141,9 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
     partes.append(ft.Container(corpo, padding=ft.Padding.only(
         left=espaco, top=espaco, right=4, bottom=espaco)))
     return ft.Container(
-        content=ft.Column(partes, spacing=0),
+        # STRETCH: a imagem ocupa sempre a largura toda do cartão (horizontal ou vertical,
+        # é cortada para caber), por isso todos os cartões da grelha ficam iguais
+        content=ft.Column(partes, spacing=0, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
         bgcolor=cfg.cor_superficie,
         border_radius=theme.RAIO_CARTAO,
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,

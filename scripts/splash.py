@@ -155,7 +155,21 @@ def aplicar(html: str, cores: dict | None = None) -> tuple[str, str]:
                         '<script src="python.js"></script>\n' + SCRIPT, 1)
     html = html.replace("</head>", estilo(c) + "\n</head>", 1)
     html = html.replace("<body>", "<body>\n" + ecra(c), 1)
+    html = sem_traducao(html)
     return html, "ecrã de carregamento animado acrescentado"
+
+
+def sem_traducao(html: str) -> str:
+    """Diz ao browser que a página é em português e que não a deve traduzir.
+
+    O index.html do Flet vem sem língua, por isso o Chrome adivinha e pergunta várias
+    vezes se a quer traduzir. A app já tem a sua própria escolha PT | EN, e a tradução
+    automática não funciona no Flutter (desenha tudo num canvas)."""
+    if not re.search(r"<html\b[^>]*\blang=", html):
+        html = re.sub(r"<html\b", '<html lang="pt-PT" translate="no"', html, count=1)
+    if 'name="google"' not in html:
+        html = html.replace("</head>", '<meta name="google" content="notranslate">\n</head>', 1)
+    return html
 
 
 def main(argv: list[str]) -> int:
