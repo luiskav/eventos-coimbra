@@ -156,3 +156,34 @@ Os termos prometem resposta **até 3 dias úteis**. Os pedidos chegam ao
 
 O robô identifica-se como `MyOwnCityBot` e respeita o `robots.txt`: se um site o
 bloquear, deixa de ser lido na execução seguinte, sem ser preciso mexer em nada.
+
+## 9. Destaques patrocinados (faixa "Em destaque")
+
+A faixa só aparece quando há linhas ativas hoje na tabela `destaques`. Sem linhas,
+a app fica exatamente como antes. Funciona no site e na app, sem nova versão.
+
+**Uma vez só:** no Supabase, **SQL Editor**, cola e corre `supabase/09_destaques.sql`.
+
+**Pôr um evento em destaque** (Table Editor → `destaques` → Insert row):
+
+| Coluna | O que pôr |
+|---|---|
+| `evento_id` | o número do evento (o `id` na tabela `events`, ou o fim do link `myowncity.net/evento/536`) |
+| `inicio` | primeiro dia em destaque (vazio = hoje) |
+| `fim` | último dia em destaque (inclusive) |
+| `ordem` | 0, 1, 2… o mais baixo aparece primeiro |
+| `cliente`, `valor`, `notas` | para ti; a app nunca os lê |
+
+Regras da faixa:
+- No máximo **3 eventos**; os outros ficam à espera da ordem.
+- Só eventos publicados e que ainda não passaram. Um evento `oculto` nunca aparece.
+- Respeita os filtros de **categoria** e **Grátis**, mas não o período: um destaque da
+  próxima semana aparece também em "Hoje".
+- Desaparece durante a pesquisa.
+- Leva sempre a etiqueta **Patrocinado** (Sponsored em inglês). Não a retires: a
+  publicidade tem de ser reconhecível, e os termos prometem isso.
+- Os eventos em destaque continuam também no seu lugar normal da lista.
+
+A app lê os destaques ao abrir e em "Atualizar eventos". Para os ver logo no site,
+basta recarregar a página. Para desligar a faixa toda de uma vez, sem apagar linhas,
+põe `"destaques": false` em `funcionalidades` (secção 6).

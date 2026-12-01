@@ -33,6 +33,13 @@ Event names, images and trademarks belong to their respective authors and organi
 Posters are used only to identify the event and always appear with a link to the
 original page.
 
+## Sponsored highlights
+
+Some events may appear in the **Featured** strip at the top of the agenda because the
+organiser paid for it. They are always labelled **Sponsored**, still appear in their
+normal place in the agenda and do not change the order or the search results.
+Highlights never trigger notifications.
+
 ## Requests to correct or remove content
 
 If you are responsible for an event or a source and want information corrected, an

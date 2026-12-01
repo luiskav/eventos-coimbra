@@ -70,6 +70,7 @@ class App:
         self.cache = CacheEventos(armazenamento)  # bloco G: cópia local dos eventos
         self.a_carregar = True
         self.eventos = []
+        self.destaques: list[int] = []  # ids dos eventos patrocinados ativos hoje
         self.separador = 0
         self.evento_aberto = None
         self.rota_pendente: str | None = None  # /evento/123 antes de os eventos chegarem
@@ -230,6 +231,7 @@ class App:
     async def atualizar_da_rede(self, guardados=None):
         await self.atualizar_remoto()
         eventos = await self._em_fundo(self.dados.carregar)
+        self.destaques = await self._em_fundo(self.dados.ids_destaque)
         if self.dados.origem == "exemplo" and guardados:
             self.dados.origem = "cache"  # sem rede: melhor os guardados do que os de exemplo
         else:

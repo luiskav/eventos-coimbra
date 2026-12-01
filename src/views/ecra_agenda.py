@@ -245,6 +245,7 @@ class EcraAgenda:
     def atualizar(self, redesenhar: bool = False):
         self._desenhar_cabecalho()
         controlos: list[ft.Control] = [self.cabecalho, *self._faixas()]
+        controlos.extend(self._destaques())
 
         if self.app.a_carregar and not self.app.eventos:
             controlos.append(grelha([cartao_esqueleto(self.app) for _ in range(6)]))
@@ -277,6 +278,17 @@ class EcraAgenda:
             self.app.redesenhar()
 
 
+    def _destaques(self) -> list[ft.Control]:
+        """Faixa dos patrocinados: só com linhas ativas na tabela `destaques`.
+        Escondida durante a pesquisa e enquanto a agenda ainda está a carregar."""
+        app = self.app
+        if self.texto or not app.destaques or not app.config.ativo("destaques"):
+            return []
+        agora = app.agora()
+        eventos = agenda.escolher_destaques(app.destaques, app.eventos, agora,
+                                            self.categoria, self.so_gratis)
+        return [faixa_destaques(app, eventos, agora.date())] if eventos else []
+
     def _faixas(self) -> list[ft.Control]:
         """Faixas da configuração remota: nova versão (só na app) e aviso do momento."""
         cfg, faixas = self.app.config, []
@@ -286,6 +298,37 @@ class EcraAgenda:
         if aviso:
             faixas.append(_faixa(cfg, ft.Icons.CAMPAIGN, *aviso))
         return faixas
+
+
+def faixa_destaques(app, eventos, hoje: date) -> ft.Control:
+    """Caixa "Em destaque" com o amarelo de realce e a etiqueta "Patrocinado"
+    (a publicidade tem de ser reconhecível como tal)."""
+    cfg = app.config
+    etiqueta = ft.Container(
+        content=ft.Text(t("patrocinado"), size=11, font_family=cfg.fonte_destaque,
+                        color=cfg.cor_fundo),
+        bgcolor=cfg.cor_destaque,
+        border_radius=theme.RAIO_PILULA,
+        padding=ft.Padding.symmetric(horizontal=10, vertical=3),
+    )
+    cabecalho = ft.Container(
+        content=ft.Row(
+            [ft.Icon(ft.Icons.STAR_ROUNDED, size=20, color=cfg.cor_destaque),
+             theme.destaque(cfg, t("em_destaque"), 17, expand=True),
+             etiqueta],
+            spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        padding=ft.Padding.only(left=14, top=12, right=12, bottom=2),
+    )
+    cartoes = [cartao_evento(app, ev, hoje, mostrar_dia=True) for ev in eventos]
+    return ft.Container(
+        content=ft.Column([cabecalho, grelha(cartoes)], spacing=0),
+        bgcolor=ft.Colors.with_opacity(0.08, cfg.cor_destaque),
+        border=ft.Border.all(2, cfg.cor_destaque),
+        border_radius=theme.RAIO_CARTAO + 4,
+        padding=ft.Padding.only(bottom=6),
+        margin=ft.Margin.only(left=12, top=10, right=12, bottom=4),
+    )
 
 
 def _faixa(cfg, icone, texto: str, link: str = "") -> ft.Control:
