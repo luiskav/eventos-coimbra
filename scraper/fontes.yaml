@@ -137,7 +137,9 @@ fontes:
     seletor: ""
     ativa: true
 
-  # Shotgun (bilheteira de concertos e festas): página da região Centro. Mostra também
+  # Shotgun (bilheteira de concertos e festas): DESLIGADA, bloqueia o robô (erro 429).
+  # Eventos do Shotgun entram pela Google Sheet (fonte "manual").
+  # Página da região Centro. Mostra também
   # Aveiro, Leiria, etc. e só os ~14 eventos mais próximos (o resto aparece com "Ver mais",
   # por JavaScript): os mais distantes entram à medida que a data se aproxima.
   - id: shotgun-centro
@@ -151,7 +153,7 @@ fontes:
       Rugby Lounge Club, Salão Brazil, LIT Coimbra, NB Club, TAGV, Convento São Francisco)
       ou se o título disser Coimbra; na dúvida, ignora-o. "58 Club - Aveiro" e
       "Guilt Leiria" não são Coimbra.
-    ativa: true
+    ativa: false   # 2026-12-01: o Shotgun responde 429 aos pedidos do GitHub Actions
 
   # Introdução manual: uma Google Sheet onde se escrevem eventos à mão.
   # Sem Claude e sem custo. Ver docs/MANUAL.md.
