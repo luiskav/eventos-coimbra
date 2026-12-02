@@ -275,3 +275,25 @@ def test_fonte_shotgun_tem_nota_de_cidade():
                            .read_text(encoding="utf-8"))
     fonte = next(f for f in dados["fontes"] if f["id"] == "shotgun-centro")
     assert "Coimbra" in fonte["nota"]
+
+
+def test_instrucoes_incluem_as_freguesias_do_concelho():
+    pedidos = []
+
+    class Falso:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                pedidos.append(kw["messages"][0]["content"])
+
+                class R:
+                    content = [type("B", (), {"type": "tool_use", "input": {"eventos": []}})()]
+                    usage = type("U", (), {"input_tokens": 1, "output_tokens": 1})()
+                return R()
+
+    extract.extrair_eventos("texto", "Agenda", "2026-12-02", cliente=Falso)
+    texto = pedidos[0]
+    assert "Ceira" in texto and "Eiras" in texto and "Taveiro" in texto
+    assert "junta o lugar" in texto
+    extract.extrair_eventos("texto", "Agenda", "2026-12-02", cidade="Aveiro", cliente=Falso)
+    assert "Ceira" not in pedidos[1]  # outras cidades: sem a lista de Coimbra

@@ -17,6 +17,7 @@ No site, o botão "voltar" do browser volta ao ecrã anterior em vez de sair.
 import asyncio
 import json
 import sys
+import time
 from datetime import datetime
 
 import flet as ft
@@ -104,6 +105,7 @@ class App:
         arranque = ecra_arranque.construir(cfg, textos=self.config_base)
         self.page.views.append(arranque)
         self.page.update()
+        mostrado_em = time.monotonic()
         # o ponto amarelo a rodar, sem atrasar o resto do arranque
         self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
 
@@ -114,6 +116,10 @@ class App:
             self.eventos = guardados
             self.dados.origem = "cache"
         self.ecra_agenda = EcraAgenda(self)
+        # na app, deixa a frase de abertura à vista um instante (no site não espera)
+        falta = ecra_arranque.espera_que_falta(time.monotonic() - mostrado_em, self.e_site())
+        if falta:
+            await asyncio.sleep(falta)
         self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
 
         await self.atualizar_da_rede(guardados)
