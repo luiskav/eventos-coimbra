@@ -234,7 +234,7 @@ def test_sobre_partilha_e_paginas_legais(config):
     app, _ = criar_app(cfg, [])
     vista = ecra_sobre.construir(app)
     t = textos(vista)
-    assert {"Partilhar a app", "Frase A", "Política de privacidade",
+    assert {"Partilhar", "Frase A", "Política de privacidade",
             "Termos de utilização", "Sugerir um evento"} <= set(t)
     assert any("Versão 0.9.0 beta" in x for x in t)
     assert cfg.url_pagina("termos") == "https://exemplo.pt/app/termos.html"

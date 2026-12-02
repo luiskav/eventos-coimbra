@@ -119,7 +119,7 @@ TEXTOS: dict[str, dict[str, str]] = {
         "favoritos_vazio": ("Ainda não guardaste eventos.\n"
                             "Toca no coração de um evento para o guardar aqui."),
         # sobre
-        "partilhar_app": "Partilhar a app", "sugerir": "Sugerir um evento",
+        "partilhar_app": "Partilhar", "sugerir": "Sugerir um evento",
         "sugerir_assunto": "Sugestão de evento", "contacto": "Contacto",
         "privacidade": "Política de privacidade", "termos": "Termos de utilização",
         "atualizar": "Atualizar eventos",
@@ -186,7 +186,7 @@ TEXTOS: dict[str, dict[str, str]] = {
         "ver_todos_spot": "See all ({n})", "ver_menos": "See less",
         "favoritos_vazio": ("You haven't saved any events yet.\n"
                             "Tap the heart on an event to keep it here."),
-        "partilhar_app": "Share the app", "sugerir": "Suggest an event",
+        "partilhar_app": "Share", "sugerir": "Suggest an event",
         "sugerir_assunto": "Event suggestion", "contacto": "Contact",
         "privacidade": "Privacy policy", "termos": "Terms of use",
         "atualizar": "Refresh events",
