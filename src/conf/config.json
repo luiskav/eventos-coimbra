@@ -41,7 +41,7 @@
   "fonte_texto": "Inter",
   "fonte_destaque": "InterSemi",
   "fonte_titulos": "InterDisplay",
-  "versao": "0.9.0 beta",
+  "versao": "1.0.0",
   "url_site": "https://myowncity.net/",
   "frases_sobre": [
     "Quem disse que não se passa nada em COIMBRA?",
@@ -73,7 +73,7 @@
   "por_pagina": 60,
   "aviso": {},
   "versao_minima": "",
-  "url_loja": "",
+  "url_loja": "https://play.google.com/store/apps/details?id=net.myowncity.app",
   "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true},
   "cloudflare_analytics": "e8a178c5b3af4d1186c1f4c08647b206",
   "data_textos_legais": "2026-12-01"
