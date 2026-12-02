@@ -1,0 +1,54 @@
+# Site de TESTE: cada upload para o branch dev publica em https://dev.myowncity.net
+# (repositório luiskav/myowncity-dev, branch gh-pages). O site oficial (main) não muda.
+# Precisa do Secret DEV_PAGES_TOKEN (ver docs/DEPLOY.md, "Ambiente de teste").
+name: Publicar site de teste (dev)
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-dev
+  cancel-in-progress: true
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt flet-cli==1.1.2 pillow==12.3.0
+      - name: Gerar secrets.json (só a chave pública)
+        run: python scripts/gerar_secrets.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Gerar o site
+        run: >
+          flet publish src/main.py
+          --assets src/assets
+          --distpath "${{ github.workspace }}/dist"
+          --app-name "My Own City (teste)"
+          --app-short-name "MOC teste"
+          --app-description "Ambiente de teste do My Own City"
+          --pwa-theme-color "#0A0A0A"
+          --pwa-background-color "#0A0A0A"
+      - name: Ecrã de carregamento animado (igual ao oficial)
+        run: python scripts/splash.py dist/index.html
+      - name: Marcar como ambiente de teste
+        run: python scripts/ambiente_dev.py dist
+      - name: Confirmar que não aponta para o domínio oficial
+        run: |
+          test -f dist/index.html
+          grep -qx "dev.myowncity.net" dist/CNAME || { echo "::error::CNAME errado"; exit 1; }
+      - name: Publicar em luiskav/myowncity-dev
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.DEV_PAGES_TOKEN }}
+          external_repository: luiskav/myowncity-dev
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          force_orphan: true
+          commit_message: "Site de teste a partir de ${{ github.sha }}"
