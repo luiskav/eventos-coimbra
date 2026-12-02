@@ -67,7 +67,7 @@ Regras:
 - Extrai só eventos com data a partir de hoje.
 - Extrai só eventos que se realizam no concelho de {cidade}. As agendas de concertos e
   os agregadores também mostram outras cidades (ex.: Ílhavo, Castelo Branco): ignora-os.
-- Não inventes dados: se um campo não aparecer na página, usa null.
+{freguesias}- Não inventes dados: se um campo não aparecer na página, usa null.
 - Se o ano não aparecer, usa o ano mais próximo no futuro.
 - Se um evento tiver várias sessões em dias diferentes, cria um evento por sessão.
 - Se só houver data sem hora, usa 00:00.
@@ -80,6 +80,28 @@ Texto da página:
 ---
 {texto}
 ---"""
+
+
+# Freguesias e lugares que fazem parte do concelho: eventos aí contam (não são "fora").
+FREGUESIAS = {
+    "Coimbra": (
+        "Almalaguês, Brasfemes, Ceira, Cernache, Santo António dos Olivais, São João do "
+        "Campo, São Silvestre, Torres do Mondego, Antuzede, Vil de Matos, Assafarge, "
+        "Antanhol, Eiras, São Paulo de Frades, Santa Clara, Castelo Viegas, São Martinho "
+        "de Árvore, Lamarosa, São Martinho do Bispo, Ribeira de Frades, Souselas, Botão, "
+        "Taveiro, Ameal, Arzila, Trouxemil, Torre de Vilela, Pedrulha, Lordemão, Adémia, "
+        "Casais do Campo, Vale de Canas"
+    ),
+}
+
+
+def _regra_freguesias(cidade: str) -> str:
+    lugares = FREGUESIAS.get(cidade)
+    if not lugares:
+        return ""
+    return (f"- O concelho de {cidade} inclui também as freguesias e lugares: {lugares}. "
+            "Eventos aí são do concelho: extrai-os. Nesses casos junta o lugar ao campo "
+            '"local" (ex.: "Sociedade Recreativa de Ceira, Ceira").\n')
 
 
 @dataclass
@@ -109,6 +131,7 @@ def extrair_eventos(texto: str, fonte: str, hoje: str, cidade: str = "Coimbra",
             "role": "user",
             "content": INSTRUCOES.format(hoje=hoje, fonte=fonte, cidade=cidade,
                                          categoria=categoria, texto=texto,
+                                         freguesias=_regra_freguesias(cidade),
                                          nota=f"- {nota.strip()}\n" if nota.strip() else ""),
         }],
     )
