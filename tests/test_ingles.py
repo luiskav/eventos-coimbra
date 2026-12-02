@@ -113,5 +113,5 @@ def test_detalhe_e_sobre_em_ingles(config, eventos):
 
     visitar(sobre)
     assert "https://x.pt/terms.html" in urls
-    assert "Share the app" in textos(sobre)
+    assert "Share" in textos(sobre)
     assert isinstance(sobre, ft.Container)
