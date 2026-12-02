@@ -85,3 +85,12 @@ def test_imagem_ocupa_a_largura_toda_do_cartao(config, eventos):
     app.ecra_largo = lambda: True
     cartao = cartao_evento(app, eventos[0], AGORA.date())
     assert cartao.content.horizontal_alignment == ft.CrossAxisAlignment.STRETCH
+
+
+def test_arranque_espera_um_minimo_so_na_app():
+    from views import ecra_arranque as ea
+
+    assert ea.espera_que_falta(0.0, e_site=False) == ea.TEMPO_MINIMO_APP_S
+    assert ea.espera_que_falta(0.5, e_site=False) == ea.TEMPO_MINIMO_APP_S - 0.5
+    assert ea.espera_que_falta(5.0, e_site=False) == 0.0
+    assert ea.espera_que_falta(0.0, e_site=True) == 0.0

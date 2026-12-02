@@ -20,6 +20,16 @@ ESCALA = CAIXA / 132             # o site desenha numa caixa de 132 (de -6 a 126
 PONTO_X, PONTO_Y, PONTO_R, CONTORNO = 86.67, 30.67, 9.33, 4
 VOLTA_MS = 1200                  # a volta; a seguir fica parado no canto até à próxima
 PAUSA_S = 0.4
+# Na app o arranque é tão rápido que a frase nem se lê: fica pelo menos este tempo.
+# No site não é preciso (o carregamento do browser já dá tempo de sobra).
+TEMPO_MINIMO_APP_S = 2.0
+
+
+def espera_que_falta(decorrido_s: float, e_site: bool) -> float:
+    """Segundos que ainda faltam esperar no ecrã de arranque (0 no site)."""
+    if e_site:
+        return 0.0
+    return max(0.0, TEMPO_MINIMO_APP_S - decorrido_s)
 
 
 def _px(valor: float) -> float:
