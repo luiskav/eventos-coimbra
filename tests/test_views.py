@@ -34,7 +34,10 @@ class PaginaFalsa:
 
     def run_task(self, funcao, *args):
         self.tarefas.append(funcao)
-        asyncio.run(funcao(*args))
+        try:
+            asyncio.get_running_loop().create_task(funcao(*args))  # como o Flet faz
+        except RuntimeError:
+            asyncio.run(funcao(*args))
 
     def show_dialog(self, dialogo):
         pass
