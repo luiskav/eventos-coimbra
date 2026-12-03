@@ -202,6 +202,12 @@ def main(argv: list[str]) -> int:
     # src/ (procura src/src/assets) e não copia nada; o site ficava com o ícone do Flet.
     for f in copiar_assets(caminho.parent):
         print(f"copiado: {f}")
+    try:  # A2: myowncity.net/app (um só link para partilhar a app)
+        from pagina_app import gerar as gerar_pagina_app
+
+        print(f"gerado: {gerar_pagina_app(caminho.parent)}")
+    except Exception as erro:  # nunca impede a publicação do site
+        print(f"pagina /app: falhou ({erro})")
     remoto = escrever_config_remoto(caminho.parent)
     if remoto:
         print(f"gerado: {remoto}")

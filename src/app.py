@@ -29,6 +29,7 @@ from config import Config, carregar_config
 from data import CacheEventos, FonteDados
 from favoritos import Favoritos
 from i18n import t
+from metricas import Metricas
 from spots import Spots
 from theme import FONTES, construir_tema
 from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre, ecra_spots
@@ -76,6 +77,7 @@ class App:
         self.evento_aberto = None
         self.rota_pendente: str | None = None  # /evento/123 antes de os eventos chegarem
         self.ecra_agenda: EcraAgenda | None = None
+        self.metricas = Metricas(self.config)  # A1: contadores anónimos por evento
 
     # ------------------------------------------------------------------
     async def iniciar(self):
@@ -181,6 +183,7 @@ class App:
         mudou = novo != self.config
         self.config = novo
         self.dados.config = novo
+        self.metricas.config = novo
         return mudou
 
     async def carregar_remoto_guardado(self):
@@ -356,6 +359,7 @@ class App:
                     self._agendar(self._mudar_endereco, self.rota_atual())
             if evento is not None:
                 self.evento_aberto = evento
+                self.contar(evento, "abrir")
         elif partes and partes[0] in SEPARADORES:
             self.separador = SEPARADORES.index(partes[0])
         else:
@@ -399,6 +403,29 @@ class App:
         self._agendar(self.atualizar_da_rede, self.eventos)
 
     # ------------------------------------------------------------------
+    # A1: contadores anónimos (nunca atrasam nem partem a app)
+    # ------------------------------------------------------------------
+    def contar(self, evento, tipo: str):
+        try:
+            pedido = self.metricas.pedido(getattr(evento, "id", evento), tipo)
+            if pedido is not None:
+                self._agendar(self._enviar_metrica, pedido)
+        except Exception:
+            pass
+
+    async def _enviar_metrica(self, pedido):
+        await self._em_fundo(lambda: self.metricas.enviar_pedido(pedido))
+
+    async def contar_ja(self, evento, tipo: str):
+        """Igual a contar(), para usar dentro de funções async (sem agendar outra tarefa)."""
+        try:
+            pedido = self.metricas.pedido(getattr(evento, "id", evento), tipo)
+            if pedido is not None:
+                await self._enviar_metrica(pedido)
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------------
     # FASE 4: ações assíncronas (favoritos e partilha)
     # ------------------------------------------------------------------
     def _agendar(self, funcao, *args):
@@ -409,6 +436,8 @@ class App:
 
     async def alternar_favorito(self, evento):
         await self.favoritos.alternar(evento.id)
+        if self.favoritos.contem(evento.id):
+            await self.contar_ja(evento, "favorito")
         self.ecra_agenda.atualizar()
         self.mostrar()
 
@@ -431,6 +460,7 @@ class App:
     async def partilhar(self, evento):
         texto = agenda.texto_partilha(evento, self.config.nome, self.config.url_site)
         await self._partilhar_texto(texto, evento.titulo)
+        await self.contar_ja(evento, "partilhar")
 
     def pedir_partilha_app(self):
         self._agendar(self.partilhar_app)

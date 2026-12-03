@@ -73,14 +73,17 @@ def construir(app, evento: Evento) -> ft.View:
     conteudo.append(theme.botao(
         cfg, t("comprar_bilhete") if bilheteira else t("ver_na_fonte"),
         ft.Icons.CONFIRMATION_NUMBER if bilheteira else ft.Icons.OPEN_IN_NEW,
-        url=evento.url, principal=True))
+        url=evento.url, principal=True,
+        on_click=lambda e: app.contar(evento, "bilhetes" if bilheteira else "fonte")))
     # FASE 4: mapa, calendário e partilha
     conteudo.append(ft.Row(
         [
             theme.botao(cfg, t("mapa"), ft.Icons.MAP,
-                        url=agenda.url_mapa(evento, cfg.cidade)),
+                        url=agenda.url_mapa(evento, cfg.cidade),
+                        on_click=lambda e: app.contar(evento, "mapa")),
             theme.botao(cfg, t("calendario"), ft.Icons.EVENT_AVAILABLE,
-                        url=agenda.url_calendario(evento, cfg.cidade)),
+                        url=agenda.url_calendario(evento, cfg.cidade),
+                        on_click=lambda e: app.contar(evento, "calendario")),
         ] + ([
             theme.botao(cfg, t("partilhar"), ft.Icons.SHARE,
                         on_click=lambda e: app.pedir_partilha(evento)),

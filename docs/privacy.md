@@ -23,6 +23,16 @@ send it:
   address and what you write. We only use it to reply and to fix the guide, and we
   delete the message once the matter is resolved.
 
+## Anonymous per-event counters
+
+The website and the app count, per event and per day, how many times each event was
+opened or shown among the highlights, and how many times someone tapped **Event
+website** / **Buy tickets**, **Map**, **Calendar**, **Share** or the heart. Each count
+sends only the event number and the type of action: no identifier, account, cookie or
+device data. We keep only the totals (for example "event 123, 5 March, 14 opens"), used
+to know which events interest people most and to give aggregate statistics to venues and
+promoters. It is not possible to know who tapped what.
+
 ## What is stored on your device
 
 - **Saved events:** the events you mark with the heart are stored only on your phone or
