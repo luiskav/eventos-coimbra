@@ -219,6 +219,15 @@ def _trocar_cabecalho(index_html: str, titulo: str, descricao: str, extra: str) 
                   count=1, flags=re.S)
     novo = re.sub(r'<meta name="description"[^>]*>', "", novo, count=1)
     meta = f'<meta name="description" content="{html.escape(descricao)}">\n{extra}\n'
+    # Logo no INÍCIO do <head> (a seguir ao charset): o Facebook só lê o princípio da
+    # página (pede-a aos bocados, resposta 206) e, no fim do <head>, depois dos scripts
+    # e estilos do Flet, não chegava a ver o og:image e usava a primeira imagem da página.
+    charset = re.search(r"<meta charset=[^>]*>", novo, flags=re.I)
+    if charset:
+        return novo[:charset.end()] + "\n" + meta + novo[charset.end():]
+    cabeca = re.search(r"<head[^>]*>", novo, flags=re.I)
+    if cabeca:
+        return novo[:cabeca.end()] + "\n" + meta + novo[cabeca.end():]
     return novo.replace("</head>", meta + "</head>", 1)
 
 
