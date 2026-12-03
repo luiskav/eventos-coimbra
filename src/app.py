@@ -102,12 +102,13 @@ class App:
         self.page.on_route_change = self._ao_mudar_rota
         rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
-        arranque = ecra_arranque.construir(cfg, textos=self.config_base)
+        arranque = ecra_arranque.construir(cfg, textos=self.config_base, na_app=not self.e_site())
         self.page.views.append(arranque)
         self.page.update()
         mostrado_em = time.monotonic()
-        # o ponto amarelo a rodar, sem atrasar o resto do arranque
-        self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
+        # no site, o ponto amarelo a rodar (igual ao ecrã HTML); na app o ícone fica parado
+        if self.e_site():
+            self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
 
         await self.favoritos.carregar()  # FASE 4
         await self.spots.carregar()

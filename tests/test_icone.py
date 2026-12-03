@@ -94,3 +94,19 @@ def test_arranque_espera_um_minimo_so_na_app():
     assert ea.espera_que_falta(0.5, e_site=False) == ea.TEMPO_MINIMO_APP_S - 0.5
     assert ea.espera_que_falta(5.0, e_site=False) == 0.0
     assert ea.espera_que_falta(0.0, e_site=True) == 0.0
+
+
+def test_arranque_na_app_bloco_grande_e_ao_centro():
+    """No Android o bloco fica do tamanho do ícone do sistema e no centro exato do ecrã,
+    para a passagem do ecrã do Android para a app não dar um salto."""
+    from config import carregar_config
+    from views import ecra_arranque as ea
+
+    config = carregar_config()
+    site = ea.construir(config).controls[0].content
+    app = ea.construir(config, na_app=True).controls[0].content
+    assert site.controls[0].width == ea.CAIXA
+    topo, marca, baixo = app.controls
+    assert marca.width == ea.CAIXA_APP > ea.CAIXA
+    assert marca.src == "icon.png"  # o ícone parado, com o ponto no canto como no logótipo
+    assert topo.expand and baixo.expand  # metades iguais: o bloco fica a meio
