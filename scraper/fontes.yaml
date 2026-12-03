@@ -103,12 +103,15 @@ fontes:
   # Liquidâmbar (Praça da República 28): concertos, jam sessions, jazz, forró,
   # exposições. O bar anuncia sobretudo no Facebook/Instagram; a página da sala no
   # ma.to junta esses eventos com data e hora, legível sem login.
+  # DESLIGADA (dez 2026): o robots.txt do ma.to pede "ai-input=no" a robôs genéricos
+  # e o scraper passa a página ao Claude. O ma.to passou a ser só PISTA nas tarefas
+  # Música e noite e Palcos e cultura (confirmar sempre na fonte original).
   - id: liquidambar
     nome: Liquidâmbar (via ma.to)
     url: https://ma.to/venue/liquidambar_coimbra
     categoria: musica
     seletor: ""
-    ativa: true
+    ativa: false
 
   # The Murphy's Irish Pub (Rua Almeida Garrett 1): concertos e stand-up em inglês
   # (Comedy Cachet). Página do bar no Viral Agenda.

@@ -228,3 +228,20 @@ fechar a app; Mapa, Calendário, Partilhar e "Ver na fonte" abrem; inglês; modo
 2. Merge para `main` → correr "Google Play (.aab)" (o versionCode sobe sozinho).
 3. Play Console → Produção (ou teste interno primeiro) → Criar nova versão → carregar.
 4. Para avisar quem tem versões antigas: `versao_minima` na configuração remota.
+
+## Ecrã de arranque (Android)
+
+Ao abrir, a app passa por três ecrãs, todos com fundo preto `#0A0A0A`:
+
+1. **Ecrã do sistema (Android 12+):** o logótipo de `src/assets/splash_android.png`
+   (o `icon.png` com o fundo transparente), num círculo de 192 dp. Como o fundo é
+   transparente, o `flet build` encolhe o desenho até caber no círculo: o ponto amarelo
+   aparece inteiro.
+2. **Ecrã do Flet** enquanto o Python arranca: só o preto (`[tool.flet.boot_screen.flet]`
+   no `pyproject.toml`).
+3. **Ecrã de arranque da app** (`src/views/ecra_arranque.py`): o mesmo ícone, do mesmo
+   tamanho (`CAIXA_APP`) e ao centro; o nome e a frase aparecem devagar por baixo.
+
+Se o logótipo mudar: gerar de novo o `splash_android.png` e acertar `CAIXA_APP` =
+192 ÷ alcance radial do desenho (o teste `test_tamanho_do_icone_na_app_igual_ao_do_ecra_do_android`
+diz se está certo).
