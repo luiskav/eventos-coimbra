@@ -22,6 +22,16 @@ Só recebemos dados teus nestes dois casos, sempre por iniciativa tua:
   endereço de email e o que escreveres. Usamos esses dados só para responder e corrigir
   a agenda, e apagamos a mensagem quando o assunto fica resolvido.
 
+## Contadores anónimos por evento
+
+O site e a app contam, por evento e por dia, quantas vezes cada evento foi aberto ou
+mostrado nos destaques e quantas vezes se carregou em **Ver na fonte** / **Comprar
+bilhete**, **Mapa**, **Calendário**, **Partilhar** ou no coração. Cada contagem envia
+apenas o número do evento e o tipo de ação: nenhum identificador, conta, cookie ou dado
+do dispositivo. Guardamos só os totais (por exemplo "evento 123, 5 de março, 14
+aberturas"), que servem para saber que eventos interessam mais e para dar estatísticas
+agregadas às salas e promotores. Não é possível saber quem carregou em quê.
+
 ## O que fica guardado no teu dispositivo
 
 - **Favoritos:** os eventos que marcas com o coração ficam guardados apenas no teu

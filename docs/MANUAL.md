@@ -104,7 +104,22 @@ O que se pode mudar assim:
 | `dias_agenda` | Até quantos dias a app vai buscar eventos (1 a 365) |
 | `aviso` | Faixa no topo da agenda (ver exemplo) |
 | `versao_minima`, `url_loja` | Abaixo desta versão, a app mostra "Há uma nova versão" com o link da loja |
-| `funcionalidades` | Ligar/desligar `gratis`, `sugerir` e `partilha` (`true`/`false`) |
+| `funcionalidades` | Ligar/desligar `gratis`, `sugerir`, `partilha`, `destaques`, `metricas` e `app_android` (`true`/`false`) |
+
+- `metricas`: contadores anónimos por evento (tabela `metricas` no Supabase, ver
+  `supabase/10_metricas.sql`). Ligado por omissão; `false` desliga-os no site e nas apps.
+- `app_android`: só pôr `true` **depois de a app estar aprovada em produção** na Play
+  Store. Liga o link da loja na página `myowncity.net/app` (no Android redireciona logo
+  para a Play Store). Com `false`, a página mostra "Em breve na Google Play".
+
+Exemplo de consulta (Supabase → SQL Editor), eventos mais vistos dos últimos 30 dias:
+
+```sql
+select e.titulo, m.tipo, sum(m.total) as total
+from metricas m join events e on e.id = m.evento_id
+where m.dia >= current_date - 30
+group by e.titulo, m.tipo order by total desc limit 20;
+```
 
 Exemplo de aviso (para desligar: `"aviso": {}`):
 

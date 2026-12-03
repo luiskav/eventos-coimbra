@@ -335,6 +335,9 @@ def faixa_destaques(app, eventos, hoje: date) -> ft.Control:
         padding=ft.Padding.only(left=14, top=12, right=12, bottom=2),
     )
     cartoes = [cartao_evento(app, ev, hoje, mostrar_dia=True) for ev in eventos]
+    for ev in eventos:  # A1: quantas vezes cada destaque foi visto (1 por sessão)
+        if hasattr(app, "contar"):
+            app.contar(ev, "destaque_visto")
     return ft.Container(
         content=ft.Column([cabecalho, grelha(cartoes)], spacing=0),
         bgcolor=ft.Colors.with_opacity(0.08, cfg.cor_destaque),
