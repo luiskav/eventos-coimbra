@@ -15,7 +15,12 @@ import theme
 from i18n import t
 
 CAIXA = 156                      # o mesmo tamanho do desenho do site
-CAIXA_APP = 216                  # na app: o ícone parado, do tamanho do ícone do ecrã do Android
+# Na app: o ícone parado, do MESMO tamanho com que o Android 12+ o desenha no ecrã do
+# sistema (assets/splash_android.png). O Android põe o desenho num círculo de 192 dp e o
+# flet build encolhe-o até caber: lado = 192 / alcance radial do desenho (0,7235) = 265 dp.
+# Se o logótipo mudar, recalcular (ver docs/PLAY_STORE.md, "Ecrã de arranque").
+CAIXA_APP = 265
+REVELAR_MS = 500                 # na app, o nome e a frase aparecem devagar por baixo do ícone
 ESCALA = CAIXA / 132             # o site desenha numa caixa de 132 (de -6 a 126)
 # Ponto amarelo (as mesmas medidas de PONTO em scripts/splash.py), na caixa de 120
 PONTO_X, PONTO_Y, PONTO_R, CONTORNO = 86.67, 30.67, 9.33, 4
@@ -23,7 +28,7 @@ VOLTA_MS = 1200                  # a volta; a seguir fica parado no canto até �
 PAUSA_S = 0.4
 # Na app o arranque é tão rápido que a frase nem se lê: fica pelo menos este tempo.
 # No site não é preciso (o carregamento do browser já dá tempo de sobra).
-TEMPO_MINIMO_APP_S = 2.0
+TEMPO_MINIMO_APP_S = 2.5
 
 
 def espera_que_falta(decorrido_s: float, e_site: bool) -> float:
@@ -93,6 +98,7 @@ def construir(config, textos=None, na_app: bool = False) -> ft.View:
         theme.titulo(config, _frase(textos or config), 26, text_align=ft.TextAlign.CENTER),
         width=420, padding=ft.Padding.symmetric(horizontal=24),
     )
+    texto = None
     if na_app:
         # duas metades iguais à volta do bloco: o bloco fica no centro exato do ecrã,
         # como o ícone do Android, e o nome e a frase ficam na metade de baixo
@@ -100,11 +106,12 @@ def construir(config, textos=None, na_app: bool = False) -> ft.View:
             [
                 ft.Container(expand=True),
                 marca,
-                ft.Container(
+                texto := ft.Container(
                     ft.Column([nome, frase], spacing=14,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                     expand=True, alignment=ft.Alignment.TOP_CENTER,
                     padding=ft.Padding.only(top=14),
+                    opacity=0, animate_opacity=REVELAR_MS,  # aparece depois, ver revelar()
                 ),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -130,8 +137,21 @@ def construir(config, textos=None, na_app: bool = False) -> ft.View:
         ],
         padding=0,
     )
-    vista.data = ponto  # para animar(): a camada que roda
+    # para animar() (site): a camada que roda; para revelar() (app): o nome e a frase
+    vista.data = texto if na_app else ponto
     return vista
+
+
+async def revelar(pagina, vista: ft.View, atraso_s: float = 0.15) -> None:
+    """Na app: o ecrã começa só com o ícone (igual ao do Android) e o nome e a frase
+    aparecem devagar por baixo. Assim a passagem do ecrã do sistema para a app não se nota."""
+    await asyncio.sleep(atraso_s)
+    try:
+        if vista in pagina.views:
+            vista.data.opacity = 1
+            vista.data.update()
+    except Exception:
+        pass
 
 
 async def animar(pagina, vista: ft.View, voltas: int = 60) -> None:
