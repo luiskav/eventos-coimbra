@@ -189,11 +189,25 @@ def _imagem(cfg: dict, ev: dict) -> str:
     return f"{_base(cfg)}/categorias/{categoria}.jpg"
 
 
+# Imagem de partilha do site (Facebook, WhatsApp, LinkedIn...): 1200×630, o tamanho que
+# o Facebook mostra em grande. Ao mudar o desenho, mudar também o NOME do ficheiro: o
+# Facebook guarda a imagem em cache semanas e só vai buscar a nova se o endereço mudar.
+IMAGEM_PARTILHA = "partilha.jpg"
+IMAGEM_PARTILHA_MEDIDAS = (1200, 630)
+
+
 def _meta_og(cfg: dict, titulo: str, descricao: str, url: str, imagem: str = "") -> str:
-    imagem = imagem or f"{_base(cfg)}/icons/icon-512.png"
     pares = [("og:type", "website"), ("og:site_name", cfg.get("nome", "")),
-             ("og:title", titulo), ("og:description", descricao), ("og:url", url),
-             ("og:image", imagem), ("og:locale", "pt_PT")]
+             ("og:title", titulo), ("og:description", descricao), ("og:url", url)]
+    if imagem:
+        pares.append(("og:image", imagem))
+    else:
+        largura, altura = IMAGEM_PARTILHA_MEDIDAS
+        pares += [("og:image", f"{_base(cfg)}/{IMAGEM_PARTILHA}"),
+                  ("og:image:type", "image/jpeg"),
+                  ("og:image:width", str(largura)), ("og:image:height", str(altura)),
+                  ("og:image:alt", cfg.get("nome", ""))]
+    pares.append(("og:locale", "pt_PT"))
     linhas = [f'<meta property="{p}" content="{html.escape(v)}">' for p, v in pares]
     linhas.append('<meta name="twitter:card" content="summary_large_image">')
     return "\n".join(linhas)

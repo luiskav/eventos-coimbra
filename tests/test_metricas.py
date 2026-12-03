@@ -91,3 +91,19 @@ def test_pagina_app(tmp_path):
     assert "app_android === true" in pagina      # só manda para a loja depois de ligado
     assert "<svg" in pagina                      # QR code embutido
     assert "/config-remoto.json" in pagina
+
+
+def test_imagem_de_partilha_e_a_nova_1200x630(tmp_path):
+    """Feedback: no Facebook aparecia o ícone antigo. O site e a página /app usam uma
+    imagem própria 1200×630 (partilha.jpg), com o logótipo novo."""
+    import pagina_app
+    import seo
+    from PIL import Image
+
+    imagem = RAIZ / "src" / "assets" / seo.IMAGEM_PARTILHA
+    assert Image.open(imagem).size == seo.IMAGEM_PARTILHA_MEDIDAS
+    meta = seo._meta_og({"nome": "My Own City", "url_site": "https://myowncity.net"},
+                        "t", "d", "https://myowncity.net/")
+    assert 'property="og:image" content="https://myowncity.net/partilha.jpg"' in meta
+    assert 'og:image:width" content="1200"' in meta
+    assert "/partilha.jpg" in pagina_app.gerar(tmp_path).read_text(encoding="utf-8")

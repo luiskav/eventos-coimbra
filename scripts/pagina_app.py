@@ -37,6 +37,8 @@ def _svg_qr() -> str:
 def construir(cfg: dict) -> str:
     nome = html.escape(cfg.get("nome", "My Own City"))
     cor_fundo = cfg.get("cor_fundo", "#0A0A0A")
+    base = (cfg.get("url_site") or "https://myowncity.net").rstrip("/")
+    imagem_partilha = f"{base}/partilha.jpg"   # a mesma do site (ver seo.IMAGEM_PARTILHA)
     textos = json.dumps(TEXTOS, ensure_ascii=False)
     return f"""<!DOCTYPE html>
 <html lang="pt-PT" translate="no">
@@ -47,6 +49,15 @@ def construir(cfg: dict) -> str:
 <title>{nome} · App</title>
 <meta name="description" content="Instala a app {nome}: toda a agenda de Coimbra num só sítio.">
 <link rel="icon" href="/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{nome}">
+<meta property="og:title" content="{nome} · App">
+<meta property="og:description" content="Toda a agenda de Coimbra num só sítio.">
+<meta property="og:url" content="{base}/app">
+<meta property="og:image" content="{imagem_partilha}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   body{{margin:0;min-height:100vh;background:{cor_fundo};color:#F5F5F7;
        font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;
