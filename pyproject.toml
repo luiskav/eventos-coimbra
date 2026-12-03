@@ -20,6 +20,15 @@ copyright = "Copyright (C) 2026 Sampaio Cavaleiro Lda"
 [tool.flet.splash]
 color = "#0A0A0A"
 dark_color = "#0A0A0A"
+# O ícone do ecrã do sistema vem de src/assets/splash_android.png (o logótipo com fundo
+# transparente): assim o Android 12+ mostra-o inteiro, sem cortar o ponto amarelo, e do
+# tamanho que a app repete no seu ecrã de arranque (CAIXA_APP em ecra_arranque.py).
+
+# Ecrã do Flet enquanto o Python arranca (entre o ecrã do sistema e o da app):
+# o mesmo preto, sem roda nem texto, para não haver mudança de cor.
+[tool.flet.boot_screen.flet]
+bgcolor_light = "#0A0A0A"
+bgcolor_dark = "#0A0A0A"
 
 [tool.flet.app]
 path = "src"

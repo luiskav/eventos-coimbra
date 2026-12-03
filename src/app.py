@@ -109,8 +109,11 @@ class App:
         self.page.update()
         mostrado_em = time.monotonic()
         # no site, o ponto amarelo a rodar (igual ao ecrã HTML); na app o ícone fica parado
+        # e o nome e a frase aparecem devagar por baixo
         if self.e_site():
             self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
+        else:
+            self._animacao = asyncio.ensure_future(ecra_arranque.revelar(self.page, arranque))
 
         await self.favoritos.carregar()  # FASE 4
         await self.spots.carregar()
