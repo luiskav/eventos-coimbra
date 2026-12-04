@@ -41,10 +41,31 @@ def test_com_imagem_tenta_copia_depois_original_depois_categoria(config):
     cfg = replace(config, url_site="https://myowncity.net")
     ev = replace(fazer_evento(7, "Peça", QUANDO, categoria="teatro"),
                  imagem="https://x.pt/cartaz.jpg")
-    img = imagem_evento(cfg, ev, 150)
+    caixa = imagem_evento(cfg, ev, 150)
+    fundo, veu, frente = caixa.content.controls
+    img = frente
     assert img.src == "https://myowncity.net/imagens/7.jpg"
     assert img.error_content.src == "https://x.pt/cartaz.jpg"
     assert img.error_content.error_content.src == "categorias/teatro.jpg"
+
+
+def test_cartaz_aparece_inteiro_com_fundo_desfocado(config):
+    """Feedback: os cartazes apareciam cortados. A imagem da frente usa CONTAIN (inteira)
+    e o fundo é a mesma imagem, desfocada, a preencher as margens."""
+    ev = replace(fazer_evento(8, "Filme", QUANDO, categoria="cinema"),
+                 imagem="https://x.pt/poster.jpg")
+    caixa = imagem_evento(config, ev, 300)
+    assert caixa.height == 300
+    fundo, veu, frente = caixa.content.controls
+    assert frente.fit == ft.BoxFit.CONTAIN
+    assert fundo.fit == ft.BoxFit.COVER and veu.blur is not None
+    for camada in (fundo, veu, frente):  # todas a ocupar a caixa inteira
+        assert (camada.left, camada.top, camada.right, camada.bottom) == (0, 0, 0, 0)
+
+
+def test_sem_imagem_mostra_a_da_categoria_a_preencher(config):
+    img = imagem_evento(config, fazer_evento(9, "Jogo", QUANDO, categoria="desporto"), 200)
+    assert isinstance(img, ft.Image) and img.fit == ft.BoxFit.COVER
 
 
 def test_miniatura_cartaz_ou_icone_da_categoria(config):
@@ -65,7 +86,9 @@ def test_cartao_estreito_tem_miniatura_e_largo_tem_imagem_grande(config):
     app.page.width = 1280
     cartao = cartao_evento(app, fazer_evento(1, "Concerto", QUANDO), QUANDO.date())
     assert len(cartao.content.controls) == 2  # imagem grande + linha
-    assert cartao.content.controls[0].height == 150
+    from views.componentes import ALTURA_IMAGEM_GRELHA
+
+    assert cartao.content.controls[0].height == ALTURA_IMAGEM_GRELHA
 
 
 # ----- cópias das imagens no deploy -----
