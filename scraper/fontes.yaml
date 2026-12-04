@@ -45,6 +45,22 @@ fontes:
       Guarda só os eventos em "Próximos" e "A decorrer" (ignora "Anteriormente").
       O link de cada evento é a sua página própria em uc.pt/cultura/orphika/eventos-2026/...
 
+  # Nova Acrópole Coimbra: workshops e palestras de filosofia, cultura e artes (poucos
+  # eventos, ~2-4 por mês). Acrescentada a 4/12/2026. robots.txt só bloqueia o
+  # wp-admin e as pesquisas; os termos não falam de reutilização da informação.
+  - id: nova-acropole
+    nome: Nova Acrópole Coimbra
+    url: https://eventos.nova-acropole.pt/?eip_escola=coimbra
+    categoria: workshop
+    seletor: ""
+    ativa: true
+    nota: >-
+      Guarda só eventos de uma sessão (workshops, palestras, conferências, sessões
+      abertas). IGNORA os cursos de várias sessões (ex.: "Curso de Filosofia para a
+      vida", 21 sessões): são formação, não eventos. Palestras e conversas são
+      categoria conferencia; workshops e oficinas são workshop. O link de cada evento
+      é a sua página própria no mesmo site.
+
   - id: jazz-ao-centro
     nome: Jazz ao Centro Clube / Salão Brazil
     url: https://www.jazzaocentroclube.pt/agenda
