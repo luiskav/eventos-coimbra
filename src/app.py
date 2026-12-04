@@ -49,6 +49,18 @@ ICONES_BARRA = [
 ]
 
 
+ATUALIZAR_APOS_S = 30 * 60  # ao voltar à app, só vai à rede se a leitura tiver +30 min
+
+
+def deve_atualizar(atualizado_em: float | None, agora: float, a_carregar: bool,
+                   intervalo_s: float = ATUALIZAR_APOS_S) -> bool:
+    """Voltar à app (app ou separador do site de novo à vista) → atualizar os eventos?
+    Não se já estiver a carregar, nem se a última leitura for recente."""
+    if a_carregar:
+        return False
+    return atualizado_em is None or agora - atualizado_em >= intervalo_s
+
+
 class _Escolha:
     """Imita o evento da NavigationBar (e.control.selected_index)."""
 
@@ -78,6 +90,7 @@ class App:
         self.rota_pendente: str | None = None  # /evento/123 antes de os eventos chegarem
         self.ecra_agenda: EcraAgenda | None = None
         self.metricas = Metricas(self.config)  # A1: contadores anónimos por evento
+        self.atualizado_em: float | None = None  # time.monotonic() da última leitura da rede
 
     # ------------------------------------------------------------------
     async def iniciar(self):
@@ -102,6 +115,8 @@ class App:
         self.page.on_resize = self._ao_redimensionar
         self._largo = self.ecra_largo()
         self.page.on_route_change = self._ao_mudar_rota
+        # app aberta há horas em segundo plano: ao voltar a ela, vai buscar os eventos novos
+        self.page.on_app_lifecycle_state_change = self._ao_mudar_estado
         rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
         self.page.views.clear()
         arranque = ecra_arranque.construir(cfg, textos=self.config_base, na_app=not self.e_site())
@@ -255,6 +270,7 @@ class App:
             if self.dados.origem == "supabase":
                 await self.cache.guardar(eventos)
         self.a_carregar = False
+        self.atualizado_em = time.monotonic()
         self.ecra_agenda.atualizar()
         if self.rota_pendente:
             rota, self.rota_pendente = self.rota_pendente, None
@@ -400,6 +416,15 @@ class App:
             self.page.show_dialog(ft.SnackBar(ft.Text(texto)))
         except Exception:
             pass
+
+    def _ao_mudar_estado(self, e):
+        """Quando a app volta ao ecrã (ou o separador do site volta a estar à vista),
+        atualiza os eventos se a última leitura já tiver mais de ATUALIZAR_APOS_S."""
+        estado = getattr(e, "state", None)
+        if estado not in (ft.AppLifecycleState.RESUME, ft.AppLifecycleState.SHOW):
+            return
+        if deve_atualizar(self.atualizado_em, time.monotonic(), self.a_carregar):
+            self.recarregar()
 
     def recarregar(self):
         self.a_carregar = True
