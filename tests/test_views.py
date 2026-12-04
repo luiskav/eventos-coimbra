@@ -299,3 +299,14 @@ def test_link_de_evento_que_ja_passou_continua_valido(config, eventos):
     # um evento ainda na agenda não tem a nota
     app.abrir_evento(eventos[0])
     assert "Este evento já aconteceu." not in textos(pagina.views[1].controls[0])
+
+
+def test_ao_voltar_a_app_atualiza_so_se_a_leitura_for_antiga():
+    """Feedback: com a app aberta, os eventos novos (ex.: Praxis) só apareciam depois
+    de fechar e voltar a abrir. Agora, ao voltar à app, atualiza se passaram 30+ min."""
+    from app import ATUALIZAR_APOS_S, deve_atualizar
+
+    assert deve_atualizar(None, 100.0, a_carregar=False)
+    assert not deve_atualizar(0.0, ATUALIZAR_APOS_S - 1, a_carregar=False)
+    assert deve_atualizar(0.0, ATUALIZAR_APOS_S, a_carregar=False)
+    assert not deve_atualizar(0.0, 10 * ATUALIZAR_APOS_S, a_carregar=True)
