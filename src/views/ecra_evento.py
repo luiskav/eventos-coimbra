@@ -10,6 +10,8 @@ from i18n import t
 from models import Evento
 from views.componentes import imagem_evento
 
+ALTURA_IMAGEM = 300  # cartazes verticais precisam de altura para se lerem inteiros
+
 
 def _linha(app, icone, texto: str) -> ft.Control:
     cfg = app.config
@@ -49,9 +51,9 @@ def construir(app, evento: Evento) -> ft.View:
             bgcolor=cfg.cor_destaque, border_radius=12,
             padding=ft.Padding.symmetric(horizontal=14, vertical=10),
         ))
-    # Dentro de uma Row com expand: a imagem ocupa a largura toda, seja horizontal ou vertical
+    # Dentro de uma Row com expand: a caixa ocupa a largura toda e o cartaz aparece inteiro
     conteudo.append(ft.Row([ft.Container(
-        imagem_evento(cfg, evento, 220), expand=True,
+        imagem_evento(cfg, evento, ALTURA_IMAGEM), expand=True,
         border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
     )]))
     conteudo += [

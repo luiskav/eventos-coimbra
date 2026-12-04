@@ -67,22 +67,52 @@ def _fontes_da_imagem(cfg, evento: Evento) -> list[str]:
     return fontes
 
 
-def _encadear(fontes: list[str], reserva: ft.Control, **medidas) -> ft.Control:
+def _encadear(fontes: list[str], reserva: ft.Control, fit=ft.BoxFit.COVER,
+              **medidas) -> ft.Control:
     """Imagem que, se falhar, tenta a seguinte; no fim, a reserva."""
     controlo = reserva
     for src in reversed(fontes):
-        controlo = ft.Image(src=src, fit=ft.BoxFit.COVER, error_content=controlo, **medidas)
+        controlo = ft.Image(src=src, fit=fit, error_content=controlo, **medidas)
     return controlo
 
 
+DESFOQUE_FUNDO = 24          # desfoque da cópia da imagem que preenche as margens
+ESCURECER_FUNDO = 0.35       # véu escuro por cima dessa cópia, para o cartaz sobressair
+
+
 def imagem_evento(cfg, evento: Evento, altura: int) -> ft.Control:
-    """Imagem grande (ecrã do evento e grelha no PC): cópia, original ou a da categoria."""
+    """Imagem grande (ecrã do evento e grelha no PC): cópia, original ou a da categoria.
+
+    O cartaz aparece INTEIRO (sem cortes), seja vertical ou horizontal. As margens que
+    sobram ficam preenchidas com a mesma imagem, ampliada, desfocada e escurecida (como
+    no Instagram ou no Spotify), para não ficarem faixas vazias.
+    Sem imagem do evento, mostra a da categoria a preencher tudo (como antes).
+    """
+    fontes = _fontes_da_imagem(cfg, evento)
     reserva = ft.Image(src=imagem_categoria(evento.categoria), height=altura,
                        fit=ft.BoxFit.COVER)
-    return _encadear(_fontes_da_imagem(cfg, evento), reserva, height=altura)
+    if not fontes:
+        return reserva
+
+    def ocupar(controlo: ft.Control) -> ft.Control:
+        controlo.left = controlo.top = controlo.right = controlo.bottom = 0
+        return controlo
+
+    vazio = ft.Container(bgcolor=cfg.cor_superficie_2)
+    fundo = ocupar(_encadear(fontes, vazio, fit=ft.BoxFit.COVER))
+    veu = ocupar(ft.Container(
+        blur=ft.Blur(DESFOQUE_FUNDO, DESFOQUE_FUNDO),
+        bgcolor=ft.Colors.with_opacity(ESCURECER_FUNDO, ft.Colors.BLACK),
+    ))
+    frente = ocupar(_encadear(fontes, reserva, fit=ft.BoxFit.CONTAIN))
+    return ft.Container(
+        ft.Stack([fundo, veu, frente]),
+        height=altura, clip_behavior=ft.ClipBehavior.HARD_EDGE,
+    )
 
 
 TAMANHO_MINIATURA = 72
+ALTURA_IMAGEM_GRELHA = 180  # cartões da grelha no PC (cartaz inteiro lá dentro)
 
 
 def _quadrado_categoria(cfg, categoria: str, lado: int) -> ft.Control:
@@ -136,13 +166,13 @@ def cartao_evento(app, evento: Evento, hoje: date, mostrar_dia: bool = False) ->
         spacing=14, vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
-    partes: list[ft.Control] = [imagem_evento(cfg, evento, 150)] if largo else []
+    partes: list[ft.Control] = [imagem_evento(cfg, evento, ALTURA_IMAGEM_GRELHA)] if largo else []
     espaco = 14 if largo else 10
     partes.append(ft.Container(corpo, padding=ft.Padding.only(
         left=espaco, top=espaco, right=4, bottom=espaco)))
     return ft.Container(
-        # STRETCH: a imagem ocupa sempre a largura toda do cartão (horizontal ou vertical,
-        # é cortada para caber), por isso todos os cartões da grelha ficam iguais
+        # STRETCH: a caixa da imagem ocupa sempre a largura toda do cartão, por isso todos
+        # os cartões da grelha ficam iguais; o cartaz aparece inteiro lá dentro
         content=ft.Column(partes, spacing=0, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
         bgcolor=cfg.cor_superficie,
         border_radius=theme.RAIO_CARTAO,
