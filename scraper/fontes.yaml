@@ -30,6 +30,21 @@ fontes:
     seletor: ""
     ativa: true
 
+  # Orphika (Universidade de Coimbra): ciclo de concertos em dezembro (e outros ao
+  # longo do ano) em salas de toda a cidade: Salão Brazil, TAGV, Sé Nova, capelas,
+  # Jardim Botânico... A página chama-se "eventos-2024", mas é a agenda atual.
+  # Acrescentada a 3/12/2026: faltavam ~9 dos 14 concertos de dezembro (ex.: "Toda a
+  # gente sabe cantar", Salão Brazil, 4/12). robots.txt da UC não bloqueia /cultura/.
+  - id: orphika
+    nome: Orphika (Universidade de Coimbra)
+    url: https://www.uc.pt/cultura/orphika/eventos-2024/
+    categoria: musica
+    seletor: ""
+    ativa: true
+    nota: >-
+      Guarda só os eventos em "Próximos" e "A decorrer" (ignora "Anteriormente").
+      O link de cada evento é a sua página própria em uc.pt/cultura/orphika/eventos-2026/...
+
   - id: jazz-ao-centro
     nome: Jazz ao Centro Clube / Salão Brazil
     url: https://www.jazzaocentroclube.pt/agenda
