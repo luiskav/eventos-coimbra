@@ -1,11 +1,14 @@
-# Publica o site em cada merge no main (Fase 6, tarefa 6.4)
+# Publica o site em cada merge no main (Fase 6, tarefa 6.4) e logo a seguir a cada
+# execução do Scraper (dez 2026): assim as páginas dos eventos e o sitemap são gerados
+# sempre com os dados acabados de chegar, mesmo quando o GitHub atrasa o scraper.
 name: Publicar site
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-  - cron: "37 8 * * *"
+  workflow_run:
+    workflows: [Scraper]
+    types: [completed]
 permissions:
   contents: read
   pages: write
@@ -15,6 +18,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    # depois do Scraper, publica mesmo que alguma fonte tenha falhado (os dados que
+    # chegaram já estão no Supabase); só não publica se o Scraper foi cancelado
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
