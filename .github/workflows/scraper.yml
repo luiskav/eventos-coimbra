@@ -2,7 +2,10 @@
 name: Scraper
 on:
   schedule:
-    - cron: "47 7 * * *"   # todos os dias às 07:47 UTC
+    # todos os dias às 04:17 UTC (04:17 em Lisboa no inverno, 05:17 no verão), depois das
+    # tarefas Claude (02:00-03:45). O GitHub chega a atrasar 1-2 h: mesmo assim a app fica
+    # atualizada antes das 07:30. O "Publicar site" corre logo a seguir (workflow_run).
+    - cron: "17 4 * * *"
   workflow_dispatch:        # botão "Run workflow" para correr à mão
     inputs:
       fonte:
