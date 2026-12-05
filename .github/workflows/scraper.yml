@@ -3,9 +3,12 @@ name: Scraper
 on:
   schedule:
     # todos os dias às 04:17 UTC (04:17 em Lisboa no inverno, 05:17 no verão), depois das
-    # tarefas Claude (02:00-03:45). O GitHub chega a atrasar 1-2 h: mesmo assim a app fica
-    # atualizada antes das 07:30. O "Publicar site" corre logo a seguir (workflow_run).
+    # tarefas Claude (02:00-03:45). O "Publicar site" corre logo a seguir (workflow_run).
     - cron: "17 4 * * *"
+    # Rede de segurança: o GitHub atrasa ou salta agendamentos de madrugada. Às 06:11 UTC
+    # volta a tentar, mas só recolhe se ainda não houver nenhuma execução de hoje que
+    # tenha terminado bem (ou que ainda esteja em fila / a correr).
+    - cron: "11 6 * * *"
   workflow_dispatch:        # botão "Run workflow" para correr à mão
     inputs:
       fonte:
@@ -16,8 +19,44 @@ concurrency:
   group: scraper
 permissions:
   contents: read
+  actions: read             # só para a verificação da rede de segurança
 jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      correr: ${{ steps.ver.outputs.correr }}
+    steps:
+      - name: Já correu hoje?
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          AGENDA: ${{ github.event.schedule }}
+        run: |
+          # só a execução das 06:11 é que verifica; as outras correm sempre
+          if [ "$AGENDA" != "11 6 * * *" ]; then
+            echo "correr=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          HOJE=$(date -u +%F)
+          N=$(gh api -X GET "repos/$REPO/actions/workflows/scraper.yml/runs" \
+                -f created=">=$HOJE" -f per_page=50 \
+                --jq "[.workflow_runs[] | select(.id != $RUN_ID)
+                       | select(.status != \"completed\" or .conclusion == \"success\")] | length")
+          echo "Execuções de hoje (ok, em fila ou a correr): $N"
+          if [ "$N" -gt 0 ]; then
+            echo "Já houve recolha hoje: a rede de segurança não faz nada."
+            echo "correr=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Ainda não houve recolha hoje: vai recolher agora."
+            echo "correr=true" >> "$GITHUB_OUTPUT"
+          fi
+
   recolher:
+    needs: verificar
+    if: needs.verificar.outputs.correr == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
