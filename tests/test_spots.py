@@ -69,7 +69,7 @@ def test_ecra_do_evento_tem_seguir_spot_e_barra_com_4_separadores(config):
     app, _ = criar_app(config, [ev])
     app.abrir_evento(ev)
     assert "Seguir spot" in textos(app.page.views[-1])
-    itens = app.page.views[0].bottom_appbar.content.controls
+    itens = app.barra.content.controls
     textos_barra = [item.content.controls[1] for item in itens]
     assert [x.value for x in textos_barra] == \
         ["Agenda", "Eventos", "Spots", "Sobre"]
