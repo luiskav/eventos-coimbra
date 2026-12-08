@@ -369,3 +369,53 @@ def test_android_sem_margem_usa_a_margem_padrao(config):
     pagina.media = _Media(0)
     app._ao_mudar_media()
     assert app.margem_sistema_baixo() == 0
+
+
+def _app_no_site_android(config, armazenamento=None):
+    from dataclasses import replace
+    cfg = replace(config, url_loja="https://play.google.com/store/apps/details?id=x",
+                  funcionalidades={**config.funcionalidades, "app_android": True})
+    pagina = PaginaFalsa()
+    pagina.web, pagina.platform = True, ft.PagePlatform.ANDROID
+    dados = FonteDados(cfg, http_get=lambda url, cab: [])
+    app = AppTeste(pagina, config=cfg, dados=dados,
+                   armazenamento=armazenamento or ArmazenamentoFalso())
+    asyncio.run(app.iniciar())
+    app.ecra_agenda.atualizar()
+    app.mostrar()
+    return app, pagina
+
+
+def test_faixa_instala_a_app_so_no_site_em_android(config):
+    app, pagina = _app_no_site_android(config)
+    assert app.mostra_faixa_app()
+    assert "My Own City para Android" in textos(pagina.views[0].controls[0])
+    pagina.platform = ft.PagePlatform.IOS  # iPhone: ainda não há app
+    assert not app.mostra_faixa_app()
+    pagina.platform, pagina.web = ft.PagePlatform.ANDROID, False  # app instalada
+    assert not app.mostra_faixa_app()
+
+
+def test_faixa_desligada_pela_configuracao(config):
+    app, _ = _app_no_site_android(config)
+    app.config.funcionalidades["faixa_app"] = False
+    assert not app.mostra_faixa_app()
+    app.config.funcionalidades["faixa_app"] = True
+    app.config.funcionalidades["app_android"] = False  # app ainda não publicada
+    assert not app.mostra_faixa_app()
+
+
+def test_fechar_a_faixa_esconde_por_30_dias(config):
+    import time as relogio
+
+    import app as modulo_app
+    armazenamento = ArmazenamentoFalso()
+    app, pagina = _app_no_site_android(config, armazenamento)
+    app.fechar_faixa_app()
+    assert not app.mostra_faixa_app()
+    assert "My Own City para Android" not in textos(pagina.views[0].controls[0])
+    # noutra visita, o mesmo browser lembra-se de que foi fechada
+    app2, _ = _app_no_site_android(config, armazenamento)
+    assert not app2.mostra_faixa_app()
+    app2._faixa_fechada_em = relogio.time() - modulo_app.FAIXA_APP_PAUSA_S - 1
+    assert app2.mostra_faixa_app()  # passados 30 dias, volta

@@ -19,7 +19,8 @@ from config import Config
 NOME_FICHEIRO = "config-remoto.json"
 CHAVE_CACHE = "eventos.config_remoto"
 PERIODOS_VALIDOS = ("hoje", "amanha", "fim_de_semana", "tudo")
-FUNCIONALIDADES = ("gratis", "sugerir", "partilha", "destaques", "metricas", "app_android")
+FUNCIONALIDADES = ("gratis", "sugerir", "partilha", "destaques", "metricas", "app_android",
+                   "faixa_app")
 
 _TEXTO = "texto"
 _LINK = "link"  # https://... (ou mailto: no contacto)

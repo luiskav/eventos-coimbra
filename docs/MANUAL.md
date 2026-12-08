@@ -104,13 +104,16 @@ O que se pode mudar assim:
 | `dias_agenda` | Até quantos dias a app vai buscar eventos (1 a 365) |
 | `aviso` | Faixa no topo da agenda (ver exemplo) |
 | `versao_minima`, `url_loja` | Abaixo desta versão, a app mostra "Há uma nova versão" com o link da loja |
-| `funcionalidades` | Ligar/desligar `gratis`, `sugerir`, `partilha`, `destaques`, `metricas` e `app_android` (`true`/`false`) |
+| `funcionalidades` | Ligar/desligar `gratis`, `sugerir`, `partilha`, `destaques`, `metricas`, `app_android` e `faixa_app` (`true`/`false`) |
 
 - `metricas`: contadores anónimos por evento (tabela `metricas` no Supabase, ver
   `supabase/10_metricas.sql`). Ligado por omissão; `false` desliga-os no site e nas apps.
 - `app_android`: só pôr `true` **depois de a app estar aprovada em produção** na Play
   Store. Liga o link da loja na página `myowncity.net/app` (no Android redireciona logo
   para a Play Store). Com `false`, a página mostra "Em breve na Google Play".
+- `faixa_app`: faixa "My Own City para Android · Instalar" no topo do **site**, só em
+  telemóveis Android e só com `app_android` a `true`. Quem a fechar no ✕ não a volta a ver
+  nesse browser durante 30 dias. Ligada por omissão; `false` esconde-a.
 
 Exemplo de consulta (Supabase → SQL Editor), eventos mais vistos dos últimos 30 dias:
 
