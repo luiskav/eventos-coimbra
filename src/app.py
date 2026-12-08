@@ -50,6 +50,7 @@ ICONES_BARRA = [
 
 
 ATUALIZAR_APOS_S = 30 * 60  # ao voltar à app, só vai à rede se a leitura tiver +30 min
+ALTURA_BARRA = 76  # barra de baixo (Agenda, Eventos, Spots, Sobre), sem a margem do sistema
 
 
 def deve_atualizar(atualizado_em: float | None, agora: float, a_carregar: bool,
@@ -114,6 +115,10 @@ class App:
         self.page.on_view_pop = self._ao_voltar
         self.page.on_resize = self._ao_redimensionar
         self._largo = self.ecra_largo()
+        # Android 15+: a app desenha por baixo da barra do sistema (botões ◁ ○ ☰ ou o
+        # traço dos gestos); quando essa margem muda, redesenha a barra de baixo
+        self.page.on_media_change = self._ao_mudar_media
+        self._margem_baixo = self.margem_sistema_baixo()
         self.page.on_route_change = self._ao_mudar_rota
         # app aberta há horas em segundo plano: ao voltar a ela, vai buscar os eventos novos
         self.page.on_app_lifecycle_state_change = self._ao_mudar_estado
@@ -248,6 +253,27 @@ class App:
         largura = getattr(self.page, "width", None)
         return isinstance(largura, int | float) and largura >= self.LARGURA_GRELHA
 
+    def margem_sistema_baixo(self) -> float:
+        """Altura (em pontos) que a barra de navegação do Android ocupa por cima da app.
+        0 no site, no iPhone sem barra e nos testes."""
+        media = getattr(self.page, "media", None)
+        if media is None:
+            return 0
+        valores = []
+        for nome in ("padding", "view_padding"):
+            margens = getattr(media, nome, None)
+            valores.append(getattr(margens, "bottom", 0) or 0)
+        return max(0, min(max(valores), 120))  # limite contra valores absurdos
+
+    def _ao_mudar_media(self, e=None):
+        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta a barra de baixo."""
+        margem = self.margem_sistema_baixo()
+        if margem == getattr(self, "_margem_baixo", None):
+            return
+        self._margem_baixo = margem
+        if getattr(self, "ecra_agenda", None) is not None and self.page.views:
+            self.mostrar()
+
     def _ao_redimensionar(self, e=None):
         """Ao passar de estreito a largo (ou o contrário), redesenha os cartões."""
         largo = self.ecra_largo()
@@ -332,11 +358,14 @@ class App:
                 on_click=lambda e, i=indice: self._ao_mudar_separador(_Escolha(i)),
                 data=indice,
             ))
+        # a barra cresce para baixo o espaço da barra do sistema, para os botões do
+        # Android (◁ ○ ☰) ficarem por baixo dos nossos separadores e não por cima
+        margem = self.margem_sistema_baixo()
         return ft.BottomAppBar(
             content=ft.Row(itens, spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
             bgcolor=cfg.cor_superficie,
-            height=76,
-            padding=ft.Padding.only(left=4, right=4, top=10, bottom=6),
+            height=ALTURA_BARRA + margem,
+            padding=ft.Padding.only(left=4, right=4, top=10, bottom=6 + margem),
         )
 
     def construir_vistas(self) -> list[ft.View]:
