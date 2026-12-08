@@ -118,7 +118,7 @@ class App:
         # Android 15+: a app desenha por baixo da barra do sistema (botões ◁ ○ ☰ ou o
         # traço dos gestos); quando essa margem muda, redesenha a barra de baixo
         self.page.on_media_change = self._ao_mudar_media
-        self._margem_baixo = self.margem_sistema_baixo()
+        self._margem_baixo = self._ler_margem() or 0
         self.page.on_route_change = self._ao_mudar_rota
         # app aberta há horas em segundo plano: ao voltar a ela, vai buscar os eventos novos
         self.page.on_app_lifecycle_state_change = self._ao_mudar_estado
@@ -255,10 +255,20 @@ class App:
 
     def margem_sistema_baixo(self) -> float:
         """Altura (em pontos) que a barra de navegação do Android ocupa por cima da app.
-        0 no site, no iPhone sem barra e nos testes."""
+        0 no site, no iPhone sem barra e nos testes. É o último valor medido com o
+        teclado fechado (ver `_ler_margem`)."""
+        return getattr(self, "_margem_baixo", 0) or 0
+
+    def _ler_margem(self):
+        """Lê a margem da barra do sistema. Devolve None com o teclado aberto: nessa
+        altura o Android mexe nas margens e não as queremos seguir (fazia a pesquisa
+        perder o foco e o teclado fechar logo a seguir a abrir)."""
         media = getattr(self.page, "media", None)
         if media is None:
             return 0
+        teclado = getattr(getattr(media, "view_insets", None), "bottom", 0) or 0
+        if teclado > 0:
+            return None
         valores = []
         for nome in ("padding", "view_padding"):
             margens = getattr(media, nome, None)
@@ -266,13 +276,21 @@ class App:
         return max(0, min(max(valores), 120))  # limite contra valores absurdos
 
     def _ao_mudar_media(self, e=None):
-        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta a barra de baixo."""
-        margem = self.margem_sistema_baixo()
-        if margem == getattr(self, "_margem_baixo", None):
+        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta só a altura da
+        barra de baixo, sem redesenhar o ecrã (assim a pesquisa não perde o foco)."""
+        margem = self._ler_margem()
+        if margem is None or margem == self.margem_sistema_baixo():
             return
         self._margem_baixo = margem
-        if getattr(self, "ecra_agenda", None) is not None and self.page.views:
-            self.mostrar()
+        barra = getattr(self, "barra", None)
+        if barra is None:
+            return
+        barra.height = ALTURA_BARRA + margem
+        barra.padding = ft.Padding.only(left=4, right=4, top=10, bottom=6 + margem)
+        try:
+            barra.update()
+        except Exception:  # noqa: BLE001 - barra ainda não está no ecrã
+            pass
 
     def _ao_redimensionar(self, e=None):
         """Ao passar de estreito a largo (ou o contrário), redesenha os cartões."""

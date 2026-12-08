@@ -318,21 +318,34 @@ class _Margens:
 
 
 class _Media:
-    def __init__(self, baixo, reservado=0):
+    def __init__(self, baixo, reservado=0, teclado=0):
         self.padding, self.view_padding = _Margens(baixo), _Margens(reservado)
+        self.view_insets = _Margens(teclado)
 
 
 def test_barra_de_baixo_sobe_acima_da_barra_do_android(config):
     app, pagina = criar_app(config, [])
     assert app.barra_de_baixo().height == ALTURA_BARRA  # sem media (site/testes): igual
+    vista = pagina.views[0]
     pagina.media = _Media(48)  # botões ◁ ○ ☰ do Android
-    antes = pagina.atualizacoes
     app._ao_mudar_media()
-    barra = app.barra_de_baixo()
-    assert barra.height == ALTURA_BARRA + 48 and barra.padding.bottom == 6 + 48
-    assert pagina.atualizacoes > antes  # redesenhou
-    app._ao_mudar_media()  # mesma margem: não redesenha outra vez
+    assert app.barra.height == ALTURA_BARRA + 48 and app.barra.padding.bottom == 6 + 48
+    assert pagina.views[0] is vista  # ajusta no sítio: não redesenha o ecrã
+    assert app.barra_de_baixo().height == ALTURA_BARRA + 48
     pagina.media = _Media(0, reservado=24)  # gestos: usa a margem reservada
+    app._ao_mudar_media()
     assert app.margem_sistema_baixo() == 24
     pagina.media = _Media(5000)
+    app._ao_mudar_media()
     assert app.margem_sistema_baixo() == 120
+
+
+def test_teclado_aberto_nao_mexe_na_barra(config):
+    app, pagina = criar_app(config, [])
+    pagina.media = _Media(48)
+    app._ao_mudar_media()
+    pesquisa = app.ecra_agenda.pesquisa
+    pagina.media = _Media(0, reservado=0, teclado=300)  # teclado da pesquisa abriu
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == 48 and app.barra.height == ALTURA_BARRA + 48
+    assert app.ecra_agenda.pesquisa is pesquisa  # a pesquisa continua a mesma (foco)

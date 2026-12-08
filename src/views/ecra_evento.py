@@ -121,6 +121,5 @@ def construir(app, evento: Evento) -> ft.View:
             ],
         ),
         controls=[ft.Column(conteudo, spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)],
-                # + a barra do sistema do Android, para o "Partilhar" não ficar por baixo dela
-        padding=ft.Padding.only(left=20, right=20, bottom=24 + app.margem_sistema_baixo()),
+        padding=ft.Padding.only(left=20, right=20, bottom=24),
     )

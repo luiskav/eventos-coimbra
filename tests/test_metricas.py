@@ -71,7 +71,7 @@ def test_interruptores_novos_aceites_na_configuracao_remota():
                                                                "app_android": True}})
     assert not ignorados
     assert not novo.ativo("metricas") and novo.ativo("app_android")
-    assert cfg.funcionalidades.get("app_android") is True  # desligado até a Google aprovar
+    assert cfg.funcionalidades.get("app_android") is False  # desligado até a Google aprovar
 
 
 def test_sql_so_deixa_somar():
