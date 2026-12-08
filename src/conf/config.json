@@ -74,7 +74,7 @@
   "aviso": {},
   "versao_minima": "",
   "url_loja": "https://play.google.com/store/apps/details?id=net.myowncity.app",
-  "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true, "app_android": True},
+  "funcionalidades": {"gratis": true, "sugerir": true, "partilha": true, "app_android": true},
   "cloudflare_analytics": "e8a178c5b3af4d1186c1f4c08647b206",
   "data_textos_legais": "2026-12-01"
 }
