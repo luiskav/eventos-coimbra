@@ -1,0 +1,544 @@
+"""Classe App: estado da aplicação e navegação entre ecrãs (Fase 3, tarefa 3.5).
+
+- page.views[0] é a vista principal, com a barra de navegação em baixo
+  (Agenda / Favoritos / Sobre).
+- O detalhe de um evento é uma segunda vista por cima; o botão Voltar do
+  Android (ou a seta da barra) fecha-a através de page.on_view_pop.
+
+Cada ecrã tem o seu endereço (versão beta), definitivo e partilhável:
+  /             agenda
+  /favoritos    os meus eventos (favoritos)
+  /spots        os meus spots (locais favoritos)
+  /sobre        sobre
+  /evento/123   detalhe do evento 123 (o id do evento no Supabase)
+No site, o botão "voltar" do browser volta ao ecrã anterior em vez de sair.
+"""
+
+import asyncio
+import json
+import sys
+import time
+from datetime import datetime
+
+import flet as ft
+
+import agenda
+import i18n
+import remoto
+from config import Config, carregar_config
+from data import CacheEventos, FonteDados
+from favoritos import Favoritos
+from i18n import t
+from metricas import Metricas
+from spots import Spots
+from theme import FONTES, construir_tema
+from views import ecra_arranque, ecra_evento, ecra_favoritos, ecra_sobre, ecra_spots
+from views.ecra_agenda import EcraAgenda
+
+SEPARADORES = ["agenda", "favoritos", "spots", "sobre"]
+ROTAS = {"agenda": "/", "favoritos": "/favoritos", "spots": "/spots", "sobre": "/sobre"}
+
+
+
+# Separadores da barra de baixo: (ícone, ícone escolhido, texto)
+ICONES_BARRA = [
+    (ft.Icons.CALENDAR_MONTH_OUTLINED, ft.Icons.CALENDAR_MONTH, "nav_agenda"),
+    (ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE, "nav_favoritos"),
+    (ft.Icons.PLACE_OUTLINED, ft.Icons.PLACE, "nav_spots"),
+    (ft.Icons.INFO_OUTLINE, ft.Icons.INFO, "nav_sobre"),
+]
+
+
+ATUALIZAR_APOS_S = 30 * 60  # ao voltar à app, só vai à rede se a leitura tiver +30 min
+ALTURA_BARRA = 76  # barra de baixo (Agenda, Eventos, Spots, Sobre), sem a margem do sistema
+
+
+def deve_atualizar(atualizado_em: float | None, agora: float, a_carregar: bool,
+                   intervalo_s: float = ATUALIZAR_APOS_S) -> bool:
+    """Voltar à app (app ou separador do site de novo à vista) → atualizar os eventos?
+    Não se já estiver a carregar, nem se a última leitura for recente."""
+    if a_carregar:
+        return False
+    return atualizado_em is None or agora - atualizado_em >= intervalo_s
+
+
+class _Escolha:
+    """Imita o evento da NavigationBar (e.control.selected_index)."""
+
+    def __init__(self, indice: int):
+        self.control = type("Separador", (), {"selected_index": indice})()
+
+
+class App:
+    def __init__(self, page: ft.Page, config: Config | None = None,
+                 dados: FonteDados | None = None, armazenamento=None):
+        self.page = page
+        self.config = config or carregar_config()
+        self.config_base = self.config  # a de dentro da app; o remoto sobrepõe-se a esta
+        self.dados = dados or FonteDados(self.config)
+        armazenamento = armazenamento if armazenamento is not None else ft.SharedPreferences()
+        self.armazenamento = armazenamento
+        # FASE 4: favoritos (antes disso, não há coração nos cartões)
+        self.favoritos = Favoritos(armazenamento)
+        self.spots = Spots(armazenamento)  # locais favoritos
+        self.spots_abertos: set[str] = set()  # spots com todos os eventos à vista
+        self.cache = CacheEventos(armazenamento)  # bloco G: cópia local dos eventos
+        self.a_carregar = True
+        self.eventos = []
+        self.destaques: list[int] = []  # ids dos eventos patrocinados ativos hoje
+        self.separador = 0
+        self.evento_aberto = None
+        self.rota_pendente: str | None = None  # /evento/123 antes de os eventos chegarem
+        self.ecra_agenda: EcraAgenda | None = None
+        self.metricas = Metricas(self.config)  # A1: contadores anónimos por evento
+        self.atualizado_em: float | None = None  # time.monotonic() da última leitura da rede
+
+    # ------------------------------------------------------------------
+    async def iniciar(self):
+        """Arranque em duas fases (bloco G, passos 26 e 29).
+
+        1. Mostra logo o ecrã de arranque animado e, se houver, os eventos
+           guardados no dispositivo da última vez.
+        2. Lê os eventos da rede e atualiza o ecrã sem ninguém ter de esperar.
+        """
+        cfg = self.config
+        self.page.title = cfg.nome
+        self.page.fonts = FONTES
+        self.page.theme = construir_tema(cfg)
+        self.page.dark_theme = self.page.theme
+        self.page.theme_mode = ft.ThemeMode.DARK
+        await self.carregar_idioma()
+        await self.carregar_remoto_guardado()
+        cfg = self.config
+        self._aplicar_locale()
+        self.page.bgcolor = cfg.cor_fundo
+        self.page.on_view_pop = self._ao_voltar
+        self.page.on_resize = self._ao_redimensionar
+        self._largo = self.ecra_largo()
+        # Android 15+: a app desenha por baixo da barra do sistema (botões ◁ ○ ☰ ou o
+        # traço dos gestos); quando essa margem muda, redesenha a barra de baixo
+        self.page.on_media_change = self._ao_mudar_media
+        self._margem_baixo = self.margem_sistema_baixo()
+        self.page.on_route_change = self._ao_mudar_rota
+        # app aberta há horas em segundo plano: ao voltar a ela, vai buscar os eventos novos
+        self.page.on_app_lifecycle_state_change = self._ao_mudar_estado
+        rota_inicial = getattr(self.page, "route", None) or "/"  # ex.: link partilhado
+        self.page.views.clear()
+        arranque = ecra_arranque.construir(cfg, textos=self.config_base, na_app=not self.e_site())
+        self.page.views.append(arranque)
+        self.page.update()
+        mostrado_em = time.monotonic()
+        # no site, o ponto amarelo a rodar (igual ao ecrã HTML); na app o ícone fica parado
+        # e o nome e a frase aparecem devagar por baixo
+        if self.e_site():
+            self._animacao = asyncio.ensure_future(ecra_arranque.animar(self.page, arranque))
+        else:
+            self._animacao = asyncio.ensure_future(ecra_arranque.revelar(self.page, arranque))
+
+        await self.favoritos.carregar()  # FASE 4
+        await self.spots.carregar()
+        guardados = await self.cache.ler()
+        if guardados:
+            self.eventos = guardados
+            self.dados.origem = "cache"
+        self.ecra_agenda = EcraAgenda(self)
+        # na app, deixa a frase de abertura à vista um instante (no site não espera)
+        falta = ecra_arranque.espera_que_falta(time.monotonic() - mostrado_em, self.e_site())
+        if falta:
+            await asyncio.sleep(falta)
+        self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
+
+        await self.atualizar_da_rede(guardados)
+
+    # ------------------------------------------------------------------
+    # Língua da interface (PT | EN)
+    # ------------------------------------------------------------------
+    async def carregar_idioma(self):
+        """A escolha guardada; na primeira visita, a língua do dispositivo."""
+        try:
+            guardado = await self.armazenamento.get(i18n.CHAVE_PREFERENCIA)
+        except Exception:
+            guardado = None
+        if guardado in i18n.IDIOMAS:
+            i18n.definir(guardado)
+            return
+        i18n.definir(i18n.a_partir_do_dispositivo(await self._linguas_do_dispositivo()))
+
+    async def _linguas_do_dispositivo(self) -> list[str]:
+        try:
+            info = await self.page.get_device_info()
+        except Exception:
+            return []
+        linguas = [getattr(info, "language", None)]  # browser
+        linguas += [getattr(loc, "language_code", None)
+                    for loc in (getattr(info, "locales", None) or [])]  # Android
+        return [c for c in linguas if isinstance(c, str) and c]
+
+    def _aplicar_locale(self):
+        """Calendário e textos do sistema na língua da interface."""
+        local = ft.Locale("en", "GB") if i18n.idioma() == "en" else ft.Locale("pt", "PT")
+        self.page.locale_configuration = ft.LocaleConfiguration(
+            supported_locales=[ft.Locale("pt", "PT"), ft.Locale("en", "GB")],
+            current_locale=local)
+
+    def pedir_idioma(self, codigo: str):
+        if codigo != i18n.idioma():
+            self._agendar(self.mudar_idioma, codigo)
+
+    async def mudar_idioma(self, codigo: str):
+        i18n.definir(codigo)
+        try:
+            await self.armazenamento.set(i18n.CHAVE_PREFERENCIA, i18n.idioma())
+        except Exception:
+            pass
+        self._aplicar_locale()
+        self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda)
+        self.mostrar()
+
+    # ------------------------------------------------------------------
+    # Configuração remota (textos, categorias, aviso... sem nova versão da app)
+    # ------------------------------------------------------------------
+    def usar_remoto(self, dados) -> bool:
+        """Aplica a configuração remota sobre a de dentro da app. True se algo mudou."""
+        novo, ignorados = remoto.aplicar(self.config_base, dados)
+        for motivo in ignorados:
+            print(f"config remota: ignorado {motivo}")
+        mudou = novo != self.config
+        self.config = novo
+        self.dados.config = novo
+        self.metricas.config = novo
+        return mudou
+
+    async def carregar_remoto_guardado(self):
+        """A cópia da última vez, para o arranque já sair com os textos certos."""
+        try:
+            texto = await self.armazenamento.get(remoto.CHAVE_CACHE)
+            if texto:
+                self.usar_remoto(json.loads(texto))
+        except Exception:
+            pass
+
+    def _ler_remoto(self):
+        endereco = remoto.url(self.config_base)
+        if not endereco:
+            return None
+        try:
+            return self.dados.http_get(endereco, {})
+        except Exception:
+            return None  # sem rede ou sem ficheiro: fica a cópia guardada
+
+    async def _em_fundo(self, funcao):
+        if sys.platform == "emscripten":  # no browser não há threads
+            await asyncio.sleep(0)  # deixa o ecrã desenhar-se antes do pedido
+            return funcao()
+        return await asyncio.to_thread(funcao)
+
+    async def atualizar_remoto(self):
+        dados = await self._em_fundo(self._ler_remoto)
+        if not isinstance(dados, dict):
+            return
+        if self.usar_remoto(dados):
+            mexido = self.ecra_agenda is not None and self.ecra_agenda.mexido
+            self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda if mexido else None)
+        try:
+            await self.armazenamento.set(remoto.CHAVE_CACHE, json.dumps(dados))
+        except Exception:
+            pass
+
+    # Telemóvel (estreito): cartões com miniatura. A partir daqui (tablet, PC): grelha
+    # com imagem grande. Igual ao "md" da grelha (componentes.COLUNAS_GRELHA).
+    LARGURA_GRELHA = 768
+
+    def ecra_largo(self) -> bool:
+        largura = getattr(self.page, "width", None)
+        return isinstance(largura, int | float) and largura >= self.LARGURA_GRELHA
+
+    def margem_sistema_baixo(self) -> float:
+        """Altura (em pontos) que a barra de navegação do Android ocupa por cima da app.
+        0 no site, no iPhone sem barra e nos testes."""
+        media = getattr(self.page, "media", None)
+        if media is None:
+            return 0
+        valores = []
+        for nome in ("padding", "view_padding"):
+            margens = getattr(media, nome, None)
+            valores.append(getattr(margens, "bottom", 0) or 0)
+        return max(0, min(max(valores), 120))  # limite contra valores absurdos
+
+    def _ao_mudar_media(self, e=None):
+        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta a barra de baixo."""
+        margem = self.margem_sistema_baixo()
+        if margem == getattr(self, "_margem_baixo", None):
+            return
+        self._margem_baixo = margem
+        if getattr(self, "ecra_agenda", None) is not None and self.page.views:
+            self.mostrar()
+
+    def _ao_redimensionar(self, e=None):
+        """Ao passar de estreito a largo (ou o contrário), redesenha os cartões."""
+        largo = self.ecra_largo()
+        if largo != getattr(self, "_largo", None):
+            self._largo = largo
+            if getattr(self, "ecra_agenda", None) is not None:
+                self.ecra_agenda.atualizar(redesenhar=True)
+
+    def e_site(self) -> bool:
+        return bool(getattr(self.page, "web", False)) or sys.platform == "emscripten"
+
+    async def atualizar_da_rede(self, guardados=None):
+        await self.atualizar_remoto()
+        eventos = await self._em_fundo(self.dados.carregar)
+        self.destaques = await self._em_fundo(self.dados.ids_destaque)
+        if self.dados.origem == "exemplo" and guardados:
+            self.dados.origem = "cache"  # sem rede: melhor os guardados do que os de exemplo
+        else:
+            self.eventos = eventos
+            if self.dados.origem == "supabase":
+                await self.cache.guardar(eventos)
+        self.a_carregar = False
+        self.atualizado_em = time.monotonic()
+        self.ecra_agenda.atualizar()
+        if self.rota_pendente:
+            rota, self.rota_pendente = self.rota_pendente, None
+            self.aplicar_rota(rota)
+        else:
+            self.mostrar()
+
+    def agora(self) -> datetime:
+        return agenda.agora_local()
+
+    # ------------------------------------------------------------------
+    # Navegação
+    # ------------------------------------------------------------------
+    def vista_principal(self) -> ft.View:
+        nome = SEPARADORES[self.separador]
+        if nome == "agenda":
+            conteudo = self.ecra_agenda.controlo
+        elif nome == "favoritos":
+            conteudo = ecra_favoritos.construir(self)
+        elif nome == "spots":
+            conteudo = ecra_spots.construir(self)
+        else:
+            conteudo = ecra_sobre.construir(self)
+
+        cfg = self.config
+        # A barra de baixo vai no corpo do ecrã (e não em `bottom_appbar`): aí o Flet
+        # recebe a altura verdadeira da barra do Android (◁ ○ ☰). Dentro de
+        # `bottom_appbar` essa altura chegava a 0 e os botões do sistema tapavam a nossa.
+        self.barra = self.barra_de_baixo()
+        return ft.View(
+            route=ROTAS[nome],
+            bgcolor=cfg.cor_fundo,
+            controls=[ft.Column([
+                ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
+                self.barra,
+            ], spacing=0, expand=True)],
+            padding=0,
+        )
+
+    def barra_de_baixo(self) -> ft.Container:
+        """Barra feita à medida (a NavigationBar alinhava à esquerda os textos em 2
+        linhas, como "Os meus eventos"). O separador escolhido tem o ícone escuro
+        sobre o amarelo das pílulas; os textos ficam sempre centrados."""
+        cfg = self.config
+        itens = []
+        for indice, (icone, icone_escolhido, chave) in enumerate(ICONES_BARRA):
+            escolhido = indice == self.separador
+            itens.append(ft.Container(
+                content=ft.Column([
+                    ft.Container(
+                        ft.Icon(icone_escolhido if escolhido else icone, size=24,
+                                color=cfg.cor_fundo if escolhido else cfg.cor_texto_2),
+                        bgcolor=cfg.cor_destaque if escolhido else None,
+                        border_radius=16, width=60, height=32,
+                        alignment=ft.Alignment.CENTER,
+                    ),
+                    ft.Text(t(chave), size=12, max_lines=1, no_wrap=True,
+                            overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER,
+                            color=cfg.cor_texto if escolhido else cfg.cor_texto_2,
+                            weight=ft.FontWeight.W_600 if escolhido else None),
+                ], spacing=4, tight=True,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                expand=1,
+                alignment=ft.Alignment.TOP_CENTER,
+                on_click=lambda e, i=indice: self._ao_mudar_separador(_Escolha(i)),
+                data=indice,
+            ))
+        # a barra cresce para baixo o espaço da barra do sistema, para os botões do
+        # Android (◁ ○ ☰) ficarem por baixo dos nossos separadores e não por cima
+        margem = self.margem_sistema_baixo()
+        return ft.Container(
+            content=ft.Row(itens, spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
+            bgcolor=cfg.cor_superficie,
+            height=ALTURA_BARRA + margem,
+            padding=ft.Padding.only(left=4, right=4, top=10, bottom=6 + margem),
+        )
+
+    def construir_vistas(self) -> list[ft.View]:
+        vistas = [self.vista_principal()]
+        if self.evento_aberto is not None:
+            vistas.append(ecra_evento.construir(self, self.evento_aberto))
+        return vistas
+
+    def mostrar(self):
+        self.page.views.clear()
+        self.page.views.extend(self.construir_vistas())
+        self.page.update()
+
+    def redesenhar(self):
+        self.page.update()
+
+    # ------------------------------------------------------------------
+    # Endereços (rotas)
+    # ------------------------------------------------------------------
+    def rota_atual(self) -> str:
+        if self.evento_aberto is not None:
+            return f"/evento/{self.evento_aberto.id}"
+        return ROTAS[SEPARADORES[self.separador]]
+
+    def aplicar_rota(self, rota: str):
+        """Mostra o ecrã de um endereço. Não muda o endereço (ver navegar)."""
+        partes = [p for p in (rota or "/").split("?")[0].strip("/").split("/") if p]
+        self.evento_aberto = None
+        if len(partes) == 2 and partes[0] == "evento" and partes[1].isdigit():
+            evento_id = int(partes[1])
+            evento = next((e for e in self.eventos if e.id == evento_id), None)
+            if evento is None and self.a_carregar:
+                self.rota_pendente = rota  # abre quando os eventos chegarem
+            elif evento is None:
+                # Fora da agenda (ex.: já passou): o link continua válido, com uma nota
+                evento = self.dados.evento(evento_id)
+                if evento is None:
+                    self._avisar(t("evento_nao_existe"))
+                    self._agendar(self._mudar_endereco, self.rota_atual())
+            if evento is not None:
+                self.evento_aberto = evento
+                self.contar(evento, "abrir")
+        elif partes and partes[0] in SEPARADORES:
+            self.separador = SEPARADORES.index(partes[0])
+        else:
+            self.separador = 0
+        self.mostrar()
+
+    def navegar(self, rota: str):
+        """Mostra o ecrã e muda o endereço (no site, cria uma entrada no histórico)."""
+        self.aplicar_rota(rota)
+        self._agendar(self._mudar_endereco, self.rota_atual())
+
+    async def _mudar_endereco(self, rota: str):
+        if getattr(self.page, "route", None) != rota:
+            await self.page.push_route(rota)
+
+    def _ao_mudar_rota(self, e):
+        """Botões voltar/avançar do browser, ou um link aberto com a app já aberta."""
+        if e.route != self.rota_atual():
+            self.aplicar_rota(e.route)
+
+    def _ao_mudar_separador(self, e):
+        self.navegar(ROTAS[SEPARADORES[int(e.control.selected_index)]])
+
+    def abrir_evento(self, evento):
+        self.navegar(f"/evento/{evento.id}")
+
+    def fechar_evento(self):
+        self.navegar(ROTAS[SEPARADORES[self.separador]])
+
+    def _ao_voltar(self, e):
+        self.fechar_evento()
+
+    def _avisar(self, texto: str):
+        try:
+            self.page.show_dialog(ft.SnackBar(ft.Text(texto)))
+        except Exception:
+            pass
+
+    def _ao_mudar_estado(self, e):
+        """Quando a app volta ao ecrã (ou o separador do site volta a estar à vista),
+        atualiza os eventos se a última leitura já tiver mais de ATUALIZAR_APOS_S."""
+        estado = getattr(e, "state", None)
+        if estado not in (ft.AppLifecycleState.RESUME, ft.AppLifecycleState.SHOW):
+            return
+        if deve_atualizar(self.atualizado_em, time.monotonic(), self.a_carregar):
+            self.recarregar()
+
+    def recarregar(self):
+        self.a_carregar = True
+        self._agendar(self.atualizar_da_rede, self.eventos)
+
+    # ------------------------------------------------------------------
+    # A1: contadores anónimos (nunca atrasam nem partem a app)
+    # ------------------------------------------------------------------
+    def contar(self, evento, tipo: str):
+        try:
+            pedido = self.metricas.pedido(getattr(evento, "id", evento), tipo)
+            if pedido is not None:
+                self._agendar(self._enviar_metrica, pedido)
+        except Exception:
+            pass
+
+    async def _enviar_metrica(self, pedido):
+        await self._em_fundo(lambda: self.metricas.enviar_pedido(pedido))
+
+    async def contar_ja(self, evento, tipo: str):
+        """Igual a contar(), para usar dentro de funções async (sem agendar outra tarefa)."""
+        try:
+            pedido = self.metricas.pedido(getattr(evento, "id", evento), tipo)
+            if pedido is not None:
+                await self._enviar_metrica(pedido)
+        except Exception:
+            pass
+
+    # ------------------------------------------------------------------
+    # FASE 4: ações assíncronas (favoritos e partilha)
+    # ------------------------------------------------------------------
+    def _agendar(self, funcao, *args):
+        self.page.run_task(funcao, *args)
+
+    def pedir_alternar_favorito(self, evento):
+        self._agendar(self.alternar_favorito, evento)
+
+    async def alternar_favorito(self, evento):
+        await self.favoritos.alternar(evento.id)
+        if self.favoritos.contem(evento.id):
+            await self.contar_ja(evento, "favorito")
+        self.ecra_agenda.atualizar()
+        self.mostrar()
+
+    def pedir_alternar_spot(self, nome: str):
+        self._agendar(self.alternar_spot, nome)
+
+    async def alternar_spot(self, nome: str):
+        guardado = await self.spots.alternar(nome)
+        self._avisar(t("spot_guardado" if guardado else "spot_retirado",
+                       nome=nome.split(",")[0].strip()))
+        self.mostrar()
+
+    def abrir_fechar_spot(self, nome: str):
+        self.spots_abertos ^= {nome}
+        self.mostrar()
+
+    def pedir_partilha(self, evento):
+        self._agendar(self.partilhar, evento)
+
+    async def partilhar(self, evento):
+        texto = agenda.texto_partilha(evento, self.config.nome, self.config.url_site)
+        await self._partilhar_texto(texto, evento.titulo)
+        await self.contar_ja(evento, "partilhar")
+
+    def pedir_partilha_app(self):
+        self._agendar(self.partilhar_app)
+
+    async def partilhar_app(self):
+        cfg = self.config
+        texto = f"{cfg.nome}: {cfg.texto('slogan')}"
+        if cfg.url_site:
+            texto += f"\n{cfg.url_site}"
+        await self._partilhar_texto(texto, cfg.nome)
+
+    async def _partilhar_texto(self, texto: str, assunto: str):
+        try:
+            await ft.Share().share_text(texto, subject=assunto)
+        except Exception:
+            # Sem partilha nativa (alguns browsers): copia para a área de transferência
+            await ft.Clipboard().set(texto)
+            self.page.show_dialog(ft.SnackBar(ft.Text(t("texto_copiado"))))
