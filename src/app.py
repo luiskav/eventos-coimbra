@@ -322,15 +322,21 @@ class App:
             conteudo = ecra_sobre.construir(self)
 
         cfg = self.config
+        # A barra de baixo vai no corpo do ecrã (e não em `bottom_appbar`): aí o Flet
+        # recebe a altura verdadeira da barra do Android (◁ ○ ☰). Dentro de
+        # `bottom_appbar` essa altura chegava a 0 e os botões do sistema tapavam a nossa.
+        self.barra = self.barra_de_baixo()
         return ft.View(
             route=ROTAS[nome],
             bgcolor=cfg.cor_fundo,
-            controls=[ft.SafeArea(content=conteudo, expand=True)],
-            bottom_appbar=self.barra_de_baixo(),
+            controls=[ft.Column([
+                ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
+                self.barra,
+            ], spacing=0, expand=True)],
             padding=0,
         )
 
-    def barra_de_baixo(self) -> ft.BottomAppBar:
+    def barra_de_baixo(self) -> ft.Container:
         """Barra feita à medida (a NavigationBar alinhava à esquerda os textos em 2
         linhas, como "Os meus eventos"). O separador escolhido tem o ícone escuro
         sobre o amarelo das pílulas; os textos ficam sempre centrados."""
@@ -361,7 +367,7 @@ class App:
         # a barra cresce para baixo o espaço da barra do sistema, para os botões do
         # Android (◁ ○ ☰) ficarem por baixo dos nossos separadores e não por cima
         margem = self.margem_sistema_baixo()
-        return ft.BottomAppBar(
+        return ft.Container(
             content=ft.Row(itens, spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
             bgcolor=cfg.cor_superficie,
             height=ALTURA_BARRA + margem,

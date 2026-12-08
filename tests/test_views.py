@@ -137,7 +137,7 @@ def test_mudar_separador_e_sobre(config, eventos):
 
     app._ao_mudar_separador(E())
     assert app.separador == 2
-    itens = pagina.views[0].bottom_appbar.content.controls
+    itens = app.barra.content.controls
     assert itens[2].content.controls[0].bgcolor == config.cor_destaque  # o escolhido
     itens[0].on_click(None)  # tocar na barra muda de separador
     assert app.separador == 0
