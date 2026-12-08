@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import flet as ft
 
-from app import ALTURA_BARRA, App
+from app import ALTURA_BARRA, MARGEM_ANDROID_PADRAO, App
 from data import FonteDados
 from tests.conftest import fazer_evento
 from tests.test_favoritos import ArmazenamentoFalso
@@ -347,5 +347,25 @@ def test_teclado_aberto_nao_mexe_na_barra(config):
     pesquisa = app.ecra_agenda.pesquisa
     pagina.media = _Media(0, reservado=0, teclado=300)  # teclado da pesquisa abriu
     app._ao_mudar_media()
-    assert app.margem_sistema_baixo() == 48 and app.barra.height == ALTURA_BARRA + 48
+    assert app.margem_sistema_baixo() == 48  # guardada para quando o teclado fechar
+    assert app.barra.height == ALTURA_BARRA  # sem faixa vazia por cima do teclado
     assert app.ecra_agenda.pesquisa is pesquisa  # a pesquisa continua a mesma (foco)
+    pagina.media = _Media(48)  # teclado fechou
+    app._ao_mudar_media()
+    assert app.barra.height == ALTURA_BARRA + 48
+
+
+def test_android_sem_margem_usa_a_margem_padrao(config):
+    app, pagina = criar_app(config, [])
+    pagina.platform = ft.PagePlatform.ANDROID  # app instalada, Flet diz 0
+    pagina.media = _Media(0)
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == MARGEM_ANDROID_PADRAO and app.margem_padrao
+    assert app.barra.height == ALTURA_BARRA + MARGEM_ANDROID_PADRAO
+    pagina.media = _Media(30)  # quando o Android disser a altura, usa a verdadeira
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == 30 and not app.margem_padrao
+    pagina.web = True  # browser do telemóvel: o próprio browser trata da barra
+    pagina.media = _Media(0)
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == 0

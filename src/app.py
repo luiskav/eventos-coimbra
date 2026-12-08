@@ -51,6 +51,9 @@ ICONES_BARRA = [
 
 ATUALIZAR_APOS_S = 30 * 60  # ao voltar à app, só vai à rede se a leitura tiver +30 min
 ALTURA_BARRA = 76  # barra de baixo (Agenda, Eventos, Spots, Sobre), sem a margem do sistema
+# Alguns Android (ex.: OnePlus com botões ◁ ○ ☰) não dizem à app a altura da barra do
+# sistema (chega 0). Nesses casos reserva-se esta margem, que cobre a barra de botões.
+MARGEM_ANDROID_PADRAO = 48
 
 
 def deve_atualizar(atualizado_em: float | None, agora: float, a_carregar: bool,
@@ -265,7 +268,8 @@ class App:
         perder o foco e o teclado fechar logo a seguir a abrir)."""
         media = getattr(self.page, "media", None)
         if media is None:
-            return 0
+            self.margem_padrao = self.e_android()
+            return MARGEM_ANDROID_PADRAO if self.margem_padrao else 0
         teclado = getattr(getattr(media, "view_insets", None), "bottom", 0) or 0
         if teclado > 0:
             return None
@@ -273,20 +277,29 @@ class App:
         for nome in ("padding", "view_padding"):
             margens = getattr(media, nome, None)
             valores.append(getattr(margens, "bottom", 0) or 0)
-        return max(0, min(max(valores), 120))  # limite contra valores absurdos
+        margem = max(0, min(max(valores), 120))  # limite contra valores absurdos
+        self.margem_padrao = margem == 0 and self.e_android()
+        return MARGEM_ANDROID_PADRAO if self.margem_padrao else margem
+
+    def e_android(self) -> bool:
+        """App instalada num Android (no browser do telemóvel é o site, não conta)."""
+        plataforma = getattr(self.page, "platform", None)
+        return plataforma == ft.PagePlatform.ANDROID and not self.e_site()
 
     def _ao_mudar_media(self, e=None):
-        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta só a altura da
-        barra de baixo, sem redesenhar o ecrã (assim a pesquisa não perde o foco)."""
+        """A barra do sistema apareceu, mudou, o ecrã rodou ou o teclado abriu: ajusta só
+        a altura da barra de baixo, sem redesenhar o ecrã (a pesquisa não perde o foco).
+        Com o teclado aberto a margem fica a 0, para não sobrar uma faixa vazia por cima
+        do teclado; ao fechar, volta a margem guardada."""
         margem = self._ler_margem()
-        if margem is None or margem == self.margem_sistema_baixo():
-            return
-        self._margem_baixo = margem
+        if margem is not None:
+            self._margem_baixo = margem
+        visivel = 0 if margem is None else margem
         barra = getattr(self, "barra", None)
-        if barra is None:
+        if barra is None or barra.height == ALTURA_BARRA + visivel:
             return
-        barra.height = ALTURA_BARRA + margem
-        barra.padding = ft.Padding.only(left=4, right=4, top=10, bottom=6 + margem)
+        barra.height = ALTURA_BARRA + visivel
+        barra.padding = ft.Padding.only(left=4, right=4, top=10, bottom=6 + visivel)
         try:
             barra.update()
         except Exception:  # noqa: BLE001 - barra ainda não está no ecrã

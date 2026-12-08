@@ -70,7 +70,8 @@ def construir(app) -> ft.Control:
         theme.secundario(cfg, t("versao", versao=cfg.versao or "—", n=len(app.eventos),
                                 origem=app.dados.origem)
                          # margem da barra do sistema, para diagnóstico (ex.: "· m48")
-                         + f" · m{round(app.margem_sistema_baixo())}", 12,
+                         + f" · m{round(app.margem_sistema_baixo())}"
+                         + ("p" if getattr(app, "margem_padrao", False) else ""), 12,
                          text_align=ft.TextAlign.CENTER),
         theme.secundario(cfg, t("aviso_fonte"), 12,
                          italic=True, text_align=ft.TextAlign.CENTER),
