@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import flet as ft
 
-from app import App
+from app import ALTURA_BARRA, App
 from data import FonteDados
 from tests.conftest import fazer_evento
 from tests.test_favoritos import ArmazenamentoFalso
@@ -310,3 +310,29 @@ def test_ao_voltar_a_app_atualiza_so_se_a_leitura_for_antiga():
     assert not deve_atualizar(0.0, ATUALIZAR_APOS_S - 1, a_carregar=False)
     assert deve_atualizar(0.0, ATUALIZAR_APOS_S, a_carregar=False)
     assert not deve_atualizar(0.0, 10 * ATUALIZAR_APOS_S, a_carregar=True)
+
+
+class _Margens:
+    def __init__(self, baixo):
+        self.bottom = baixo
+
+
+class _Media:
+    def __init__(self, baixo, reservado=0):
+        self.padding, self.view_padding = _Margens(baixo), _Margens(reservado)
+
+
+def test_barra_de_baixo_sobe_acima_da_barra_do_android(config):
+    app, pagina = criar_app(config, [])
+    assert app.barra_de_baixo().height == ALTURA_BARRA  # sem media (site/testes): igual
+    pagina.media = _Media(48)  # botões ◁ ○ ☰ do Android
+    antes = pagina.atualizacoes
+    app._ao_mudar_media()
+    barra = app.barra_de_baixo()
+    assert barra.height == ALTURA_BARRA + 48 and barra.padding.bottom == 6 + 48
+    assert pagina.atualizacoes > antes  # redesenhou
+    app._ao_mudar_media()  # mesma margem: não redesenha outra vez
+    pagina.media = _Media(0, reservado=24)  # gestos: usa a margem reservada
+    assert app.margem_sistema_baixo() == 24
+    pagina.media = _Media(5000)
+    assert app.margem_sistema_baixo() == 120
