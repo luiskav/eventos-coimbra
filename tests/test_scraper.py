@@ -297,3 +297,9 @@ def test_instrucoes_incluem_as_freguesias_do_concelho():
     assert "junta o lugar" in texto
     extract.extrair_eventos("texto", "Agenda", "2026-12-02", cidade="Aveiro", cliente=Falso)
     assert "Ceira" not in pedidos[1]  # outras cidades: sem a lista de Coimbra
+
+
+def test_instrucoes_proibem_ciclos_de_varios_meses():
+    from scraper.extract import INSTRUCOES
+    assert "Ciclos e programas recorrentes" in INSTRUCOES
+    assert "uma por dia" in INSTRUCOES

@@ -70,6 +70,11 @@ Regras:
 {freguesias}- Não inventes dados: se um campo não aparecer na página, usa null.
 - Se o ano não aparecer, usa o ano mais próximo no futuro.
 - Se um evento tiver várias sessões em dias diferentes, cria um evento por sessão.
+- Ciclos e programas recorrentes (ex.: "todas as terças", "Café Curto 2026", "Comunidade
+  de Leitores"): nunca cries um evento único que dure semanas ou meses, porque a app
+  mostrá-lo-ia todos os dias. Cria só as sessões com data concreta que a página indica,
+  uma por dia. Se a página só descreve o ciclo, sem as datas das sessões, ignora-o.
+  Exceção: exposições, feiras e mercados abertos todos os dias podem ter data de fim.
 - Se só houver data sem hora, usa 00:00.
 - Em eventos de desporto, preenche sempre "modalidade" quando houver pistas.
 - Usa "gastronomia" para provas de vinho, jantares temáticos ou vínicos, festivais e
