@@ -131,6 +131,10 @@ TEXTOS: dict[str, dict[str, str]] = {
                         "És responsável por uma fonte e queres corrigir ou retirar "
                         "conteúdo? Contacta-nos."),
         "texto_copiado": "Texto copiado. Já podes colar.",
+        # faixa "Instala a app" (site, Android)
+        "faixa_app_titulo": "My Own City para Android",
+        "faixa_app_texto": "Mais rápida, com os teus favoritos à mão.",
+        "faixa_app_instalar": "Instalar", "faixa_app_fechar": "Fechar",
         # arranque
         "a_preparar": "A preparar a agenda…",
     },
@@ -198,6 +202,10 @@ TEXTOS: dict[str, dict[str, str]] = {
                         "Run one of these sources and want something corrected or "
                         "removed? Contact us."),
         "texto_copiado": "Text copied. You can paste it now.",
+        # "Get the app" banner (website, Android)
+        "faixa_app_titulo": "My Own City for Android",
+        "faixa_app_texto": "Faster, with your favourites at hand.",
+        "faixa_app_instalar": "Install", "faixa_app_fechar": "Close",
         "a_preparar": "Getting the events ready…",
     },
 }

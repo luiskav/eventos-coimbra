@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import flet as ft
 
-from app import ALTURA_BARRA, App
+from app import ALTURA_BARRA, MARGEM_ANDROID_PADRAO, App
 from data import FonteDados
 from tests.conftest import fazer_evento
 from tests.test_favoritos import ArmazenamentoFalso
@@ -347,5 +347,75 @@ def test_teclado_aberto_nao_mexe_na_barra(config):
     pesquisa = app.ecra_agenda.pesquisa
     pagina.media = _Media(0, reservado=0, teclado=300)  # teclado da pesquisa abriu
     app._ao_mudar_media()
-    assert app.margem_sistema_baixo() == 48 and app.barra.height == ALTURA_BARRA + 48
+    assert app.margem_sistema_baixo() == 48  # guardada para quando o teclado fechar
+    assert app.barra.height == ALTURA_BARRA  # sem faixa vazia por cima do teclado
     assert app.ecra_agenda.pesquisa is pesquisa  # a pesquisa continua a mesma (foco)
+    pagina.media = _Media(48)  # teclado fechou
+    app._ao_mudar_media()
+    assert app.barra.height == ALTURA_BARRA + 48
+
+
+def test_android_sem_margem_usa_a_margem_padrao(config):
+    app, pagina = criar_app(config, [])
+    pagina.platform = ft.PagePlatform.ANDROID  # app instalada, Flet diz 0
+    pagina.media = _Media(0)
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == MARGEM_ANDROID_PADRAO and app.margem_padrao
+    assert app.barra.height == ALTURA_BARRA + MARGEM_ANDROID_PADRAO
+    pagina.media = _Media(30)  # quando o Android disser a altura, usa a verdadeira
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == 30 and not app.margem_padrao
+    pagina.web = True  # browser do telemóvel: o próprio browser trata da barra
+    pagina.media = _Media(0)
+    app._ao_mudar_media()
+    assert app.margem_sistema_baixo() == 0
+
+
+def _app_no_site_android(config, armazenamento=None):
+    from dataclasses import replace
+    cfg = replace(config, url_loja="https://play.google.com/store/apps/details?id=x",
+                  funcionalidades={**config.funcionalidades, "app_android": True})
+    pagina = PaginaFalsa()
+    pagina.web, pagina.platform = True, ft.PagePlatform.ANDROID
+    dados = FonteDados(cfg, http_get=lambda url, cab: [])
+    app = AppTeste(pagina, config=cfg, dados=dados,
+                   armazenamento=armazenamento or ArmazenamentoFalso())
+    asyncio.run(app.iniciar())
+    app.ecra_agenda.atualizar()
+    app.mostrar()
+    return app, pagina
+
+
+def test_faixa_instala_a_app_so_no_site_em_android(config):
+    app, pagina = _app_no_site_android(config)
+    assert app.mostra_faixa_app()
+    assert "My Own City para Android" in textos(pagina.views[0].controls[0])
+    pagina.platform = ft.PagePlatform.IOS  # iPhone: ainda não há app
+    assert not app.mostra_faixa_app()
+    pagina.platform, pagina.web = ft.PagePlatform.ANDROID, False  # app instalada
+    assert not app.mostra_faixa_app()
+
+
+def test_faixa_desligada_pela_configuracao(config):
+    app, _ = _app_no_site_android(config)
+    app.config.funcionalidades["faixa_app"] = False
+    assert not app.mostra_faixa_app()
+    app.config.funcionalidades["faixa_app"] = True
+    app.config.funcionalidades["app_android"] = False  # app ainda não publicada
+    assert not app.mostra_faixa_app()
+
+
+def test_fechar_a_faixa_esconde_por_30_dias(config):
+    import time as relogio
+
+    import app as modulo_app
+    armazenamento = ArmazenamentoFalso()
+    app, pagina = _app_no_site_android(config, armazenamento)
+    app.fechar_faixa_app()
+    assert not app.mostra_faixa_app()
+    assert "My Own City para Android" not in textos(pagina.views[0].controls[0])
+    # noutra visita, o mesmo browser lembra-se de que foi fechada
+    app2, _ = _app_no_site_android(config, armazenamento)
+    assert not app2.mostra_faixa_app()
+    app2._faixa_fechada_em = relogio.time() - modulo_app.FAIXA_APP_PAUSA_S - 1
+    assert app2.mostra_faixa_app()  # passados 30 dias, volta

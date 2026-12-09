@@ -51,6 +51,13 @@ ICONES_BARRA = [
 
 ATUALIZAR_APOS_S = 30 * 60  # ao voltar à app, só vai à rede se a leitura tiver +30 min
 ALTURA_BARRA = 76  # barra de baixo (Agenda, Eventos, Spots, Sobre), sem a margem do sistema
+# Alguns Android (ex.: OnePlus com botões ◁ ○ ☰) não dizem à app a altura da barra do
+# sistema (chega 0). Nesses casos reserva-se esta margem, que cobre a barra de botões.
+MARGEM_ANDROID_PADRAO = 48
+# Faixa "Instala a app" no site, só em telemóveis Android. Depois de fechada no ✕,
+# não volta a aparecer nesse browser durante 30 dias.
+CHAVE_FAIXA_APP = "faixa_app_fechada_em"
+FAIXA_APP_PAUSA_S = 30 * 24 * 3600
 
 
 def deve_atualizar(atualizado_em: float | None, agora: float, a_carregar: bool,
@@ -109,6 +116,7 @@ class App:
         self.page.theme_mode = ft.ThemeMode.DARK
         await self.carregar_idioma()
         await self.carregar_remoto_guardado()
+        await self.carregar_faixa_app()
         cfg = self.config
         self._aplicar_locale()
         self.page.bgcolor = cfg.cor_fundo
@@ -118,7 +126,9 @@ class App:
         # Android 15+: a app desenha por baixo da barra do sistema (botões ◁ ○ ☰ ou o
         # traço dos gestos); quando essa margem muda, redesenha a barra de baixo
         self.page.on_media_change = self._ao_mudar_media
-        self._margem_baixo = self._ler_margem() or 0
+        # no arranque o Android ainda não disse a medida (chega 0): não se usa já a
+        # margem padrão, para a barra não saltar; volta-se a ler depois de abrir a agenda
+        self._margem_baixo = self._ler_margem(padrao=False) or 0
         self.page.on_route_change = self._ao_mudar_rota
         # app aberta há horas em segundo plano: ao voltar a ela, vai buscar os eventos novos
         self.page.on_app_lifecycle_state_change = self._ao_mudar_estado
@@ -147,6 +157,7 @@ class App:
         if falta:
             await asyncio.sleep(falta)
         self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
+        self._ao_mudar_media()  # se o Android continuar a dizer 0, entra a margem padrão
 
         await self.atualizar_da_rede(guardados)
 
@@ -259,13 +270,14 @@ class App:
         teclado fechado (ver `_ler_margem`)."""
         return getattr(self, "_margem_baixo", 0) or 0
 
-    def _ler_margem(self):
+    def _ler_margem(self, padrao: bool = True):
         """Lê a margem da barra do sistema. Devolve None com o teclado aberto: nessa
         altura o Android mexe nas margens e não as queremos seguir (fazia a pesquisa
         perder o foco e o teclado fechar logo a seguir a abrir)."""
         media = getattr(self.page, "media", None)
         if media is None:
-            return 0
+            self.margem_padrao = padrao and self.e_android()
+            return MARGEM_ANDROID_PADRAO if self.margem_padrao else 0
         teclado = getattr(getattr(media, "view_insets", None), "bottom", 0) or 0
         if teclado > 0:
             return None
@@ -273,20 +285,29 @@ class App:
         for nome in ("padding", "view_padding"):
             margens = getattr(media, nome, None)
             valores.append(getattr(margens, "bottom", 0) or 0)
-        return max(0, min(max(valores), 120))  # limite contra valores absurdos
+        margem = max(0, min(max(valores), 120))  # limite contra valores absurdos
+        self.margem_padrao = padrao and margem == 0 and self.e_android()
+        return MARGEM_ANDROID_PADRAO if self.margem_padrao else margem
+
+    def e_android(self) -> bool:
+        """App instalada num Android (no browser do telemóvel é o site, não conta)."""
+        plataforma = getattr(self.page, "platform", None)
+        return plataforma == ft.PagePlatform.ANDROID and not self.e_site()
 
     def _ao_mudar_media(self, e=None):
-        """A barra do sistema apareceu, mudou ou o ecrã rodou: ajusta só a altura da
-        barra de baixo, sem redesenhar o ecrã (assim a pesquisa não perde o foco)."""
+        """A barra do sistema apareceu, mudou, o ecrã rodou ou o teclado abriu: ajusta só
+        a altura da barra de baixo, sem redesenhar o ecrã (a pesquisa não perde o foco).
+        Com o teclado aberto a margem fica a 0, para não sobrar uma faixa vazia por cima
+        do teclado; ao fechar, volta a margem guardada."""
         margem = self._ler_margem()
-        if margem is None or margem == self.margem_sistema_baixo():
-            return
-        self._margem_baixo = margem
+        if margem is not None:
+            self._margem_baixo = margem
+        visivel = 0 if margem is None else margem
         barra = getattr(self, "barra", None)
-        if barra is None:
+        if barra is None or barra.height == ALTURA_BARRA + visivel:
             return
-        barra.height = ALTURA_BARRA + margem
-        barra.padding = ft.Padding.only(left=4, right=4, top=10, bottom=6 + margem)
+        barra.height = ALTURA_BARRA + visivel
+        barra.padding = ft.Padding.only(left=4, right=4, top=10, bottom=6 + visivel)
         try:
             barra.update()
         except Exception:  # noqa: BLE001 - barra ainda não está no ecrã
@@ -344,15 +365,78 @@ class App:
         # recebe a altura verdadeira da barra do Android (◁ ○ ☰). Dentro de
         # `bottom_appbar` essa altura chegava a 0 e os botões do sistema tapavam a nossa.
         self.barra = self.barra_de_baixo()
+        corpo: list[ft.Control] = []
+        if self.mostra_faixa_app():
+            corpo.append(self.faixa_app())
+        corpo += [
+            ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
+            self.barra,
+        ]
         return ft.View(
             route=ROTAS[nome],
             bgcolor=cfg.cor_fundo,
-            controls=[ft.Column([
-                ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
-                self.barra,
-            ], spacing=0, expand=True)],
+            controls=[ft.Column(corpo, spacing=0, expand=True)],
             padding=0,
         )
+
+    # ------------------------------------------------------------------
+    # Faixa "Instala a app" (só no site, só em telemóveis Android)
+    # ------------------------------------------------------------------
+    async def carregar_faixa_app(self):
+        try:
+            valor = await self.armazenamento.get(CHAVE_FAIXA_APP)
+            self._faixa_fechada_em = float(valor) if valor else None
+        except Exception:  # armazenamento indisponível: mostra a faixa
+            self._faixa_fechada_em = None
+
+    def mostra_faixa_app(self) -> bool:
+        """No browser de um telemóvel Android, com a app publicada na Play Store
+        (`app_android`), a faixa ligada (`faixa_app`) e não fechada nos últimos 30 dias."""
+        cfg = self.config
+        if not (self.e_site() and getattr(self.page, "platform", None) == ft.PagePlatform.ANDROID):
+            return False
+        if cfg.funcionalidades.get("app_android") is not True or not cfg.ativo("faixa_app"):
+            return False
+        if not cfg.url_loja:
+            return False
+        fechada = getattr(self, "_faixa_fechada_em", None)
+        return fechada is None or time.time() - fechada >= FAIXA_APP_PAUSA_S
+
+    def faixa_app(self) -> ft.Container:
+        cfg = self.config
+        return ft.Container(
+            content=ft.Row([
+                ft.Image(src="icon.png", width=40, height=40, border_radius=10),
+                ft.Column([
+                    ft.Text(t("faixa_app_titulo"), size=14, weight=ft.FontWeight.W_600,
+                            color=cfg.cor_texto, font_family=cfg.fonte_destaque),
+                    ft.Text(t("faixa_app_texto"), size=12, color=cfg.cor_texto_2),
+                ], spacing=0, tight=True, expand=True),
+                ft.Container(
+                    content=ft.Text(t("faixa_app_instalar"), size=14, color=cfg.cor_fundo,
+                                    font_family=cfg.fonte_destaque),
+                    bgcolor=cfg.cor_destaque, border_radius=999,
+                    padding=ft.Padding.symmetric(horizontal=14, vertical=8),
+                    url=cfg.url_loja, ink=True,
+                ),
+                ft.IconButton(ft.Icons.CLOSE, icon_size=18, icon_color=cfg.cor_texto_2,
+                              tooltip=t("faixa_app_fechar"),
+                              on_click=lambda e: self.fechar_faixa_app()),
+            ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor=cfg.cor_superficie,
+            padding=ft.Padding.only(left=12, right=4, top=8, bottom=8),
+        )
+
+    def fechar_faixa_app(self):
+        self._faixa_fechada_em = time.time()
+        self._agendar(self._guardar_faixa_fechada, self._faixa_fechada_em)
+        self.mostrar()
+
+    async def _guardar_faixa_fechada(self, quando: float):
+        try:
+            await self.armazenamento.set(CHAVE_FAIXA_APP, str(quando))
+        except Exception:
+            pass
 
     def barra_de_baixo(self) -> ft.Container:
         """Barra feita à medida (a NavigationBar alinhava à esquerda os textos em 2
