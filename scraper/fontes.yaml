@@ -255,4 +255,8 @@ fontes:
     link_padrao: https://myowncity.net/
     categoria: outro
     exige_aprovacao: true
+    # As sugestões aprovadas mandam: corrigem o evento que já existe (data, hora, preço,
+    # link, descrição mais completa) em vez de criar outro, e esse evento deixa de poder
+    # ser alterado pelas outras fontes (ver scraper/repetidos.py e scraper/store.py).
+    prioritaria: true
     ativa: true

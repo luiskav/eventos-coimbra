@@ -176,7 +176,9 @@ def _validar_e_gravar(resultado, registo: dict, base_url: str, agora: datetime, 
     else:
         source_id = armazem.garantir_fonte(fonte)
         registo["source_id"] = source_id
-        registo["novos"] = armazem.gravar_eventos(source_id, validos)
+        registo["novos"] = armazem.gravar_eventos(
+            source_id, validos, prioritaria=bool(fonte.get("prioritaria")),
+            link_padrao=fonte.get("link_padrao") or "")
         for linha in getattr(armazem, "repetidos", []):
             print(f"  repetido — {linha}")
     return registo
@@ -221,6 +223,10 @@ def main(argv: list[str] | None = None) -> int:
 
         armazem = Armazem(os.environ.get("SUPABASE_URL", ""),
                           os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+        # fontes prioritárias (sugestões aprovadas): os eventos que corrigiram ficam protegidos
+        _, todas = carregar_fontes(args.fontes)
+        armazem.fontes_prioritarias = {armazem.garantir_fonte(f) for f in todas
+                                       if f.get("prioritaria")}
 
     falhas = 0
     with fetch.novo_cliente() as cliente_http:

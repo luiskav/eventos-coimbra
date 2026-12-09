@@ -164,3 +164,85 @@ def test_filmes_diferentes_no_mesmo_cinema_nao_sao_repetidos():
     viana = dict(base, titulo="Viana - A Lenda dos Corações de Ouro — Cinemas NOS Alma Shopping")
     assert not provavel_repetido(verity, viana)
     assert provavel_repetido(verity, dict(base, titulo="Verity – Cinemas NOS Alma Shopping"))
+
+
+def _sug(titulo, inicio, local="Salão Brazil", fim=None):
+    return {"titulo": titulo, "inicio": inicio, "fim": fim, "local": local, "permanente": False}
+
+
+def test_sugestao_corresponde_ate_dois_dias_na_mesma_sala():
+    m = repetidos.mesmo_evento_sugerido
+    existente = _sug("Stone Dead", "2026-12-11T00:00:00+00:00",
+                     "Salão Brazil, Largo do Poço, 3 – 1.º andar, 3000-335 Coimbra")
+    assert m(_sug("Stone Dead | Concerto de Apresentação do Novo Álbum “Milk” + Belaflor",
+                  "2026-12-12T22:00:00+00:00"), existente)
+    assert not m(_sug("Stone Dead", "2026-12-15T22:00:00+00:00"), existente)   # 4 dias
+    assert not m(_sug("Stone Dead", "2026-12-12T22:00:00+00:00", "TAGV"), existente)
+    assert not m(_sug("Stone Dead", "2026-12-12T22:00:00+00:00", None), existente)
+    assert not m(_sug("Noite de Jazz", "2026-12-12T22:00:00+00:00"), existente)
+
+
+def test_correcao_da_sugestao_manda():
+    existente = {"inicio": "2026-12-11T00:00:00+00:00", "fim": None, "preco": None,
+                 "url": "https://agregador/x", "descricao": "Concerto.", "categoria": "musica",
+                 "imagem": "https://x/i.jpg"}
+    sugestao = {"inicio": "2026-12-12T22:00:00+00:00", "fim": None, "preco": "8 euros",
+                "url": "https://salaobrazil.bol.pt/x", "descricao": "Os Stone Dead apresentam.",
+                "categoria": "musica", "imagem": None}
+    assert repetidos.correcao(existente, sugestao) == {
+        "inicio": "2026-12-12T22:00:00+00:00", "preco": "8 euros",
+        "url": "https://salaobrazil.bol.pt/x", "descricao": "Os Stone Dead apresentam."}
+    # sem link próprio na sugestão (link por omissão do site): fica o que já havia
+    sem_link = dict(sugestao, url="https://myowncity.net/", descricao="Curta")
+    assert "url" not in repetidos.correcao(existente, sem_link, "https://myowncity.net/")
+    assert "descricao" not in repetidos.correcao(existente, sem_link, "https://myowncity.net/")
+
+
+def _armazem(atuais, pedidos):
+    def responder(pedido: httpx.Request):
+        pedidos.append(pedido)
+        if pedido.method == "GET" and "permanente.is.true" in str(pedido.url):
+            return httpx.Response(200, json=atuais)
+        if pedido.method == "GET":
+            return httpx.Response(200, json=[])
+        return httpx.Response(201)
+    return Armazem("https://p.supabase.co", "service", httpx.MockTransport(responder))
+
+
+def test_sugestao_aprovada_corrige_o_evento_e_protege_o():
+    agora = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
+    existente = {"id": 2308, "chave": "stone-dead|202612110000|salao-brazil",
+                 "titulo": "Stone Dead", "inicio": "2026-12-11T00:00:00+00:00", "fim": None,
+                 "local": "Salão Brazil, Largo do Poço 3", "categoria": "musica", "preco": None,
+                 "descricao": "Concerto.", "imagem": None, "permanente": False,
+                 "url": "https://agregador/x", "source_id": 7}
+    pedidos = []
+    armazem = _armazem([existente], pedidos)
+    armazem.fontes_prioritarias = {90}
+    eventos, _ = validar_eventos(
+        [{"titulo": "Stone Dead | Apresentação de Milk", "inicio": "2026-12-12T22:00:00",
+          "local": "Salão Brazil", "preco": "8 euros", "url": "https://salaobrazil.bol.pt/x",
+          "descricao": "Os Stone Dead apresentam o novo álbum."}], "", agora)
+    assert armazem.gravar_eventos(90, eventos, prioritaria=True) == 0
+    assert not [p for p in pedidos if p.method == "POST"]      # não cria outro
+    patch = json.loads(next(p for p in pedidos if p.method == "PATCH").content)
+    assert patch["source_id"] == 90 and patch["preco"] == "8 euros"
+    assert patch["inicio"].startswith("2026-12-12T22:00") and patch["url"].endswith("/x")
+    assert "sugestão aprovada" in armazem.repetidos[0]
+
+    # no dia seguinte, a tarefa volta a trazer a linha antiga (mesma chave, data errada):
+    # o evento corrigido já não é alterado, só completado
+    existente.update(patch)
+    pedidos.clear()
+    armazem2 = _armazem([existente], pedidos)
+    armazem2.fontes_prioritarias = {90}
+    antiga, _ = validar_eventos(
+        [{"titulo": "Stone Dead", "inicio": "2026-12-11T00:00:00",
+          "local": "Salão Brazil, Largo do Poço 3", "url": "https://agregador/x",
+          "imagem": "https://x/capa.jpg"}], "", agora)
+    antiga_linha = Armazem.para_linha(antiga[0], 7)
+    existente["chave"] = antiga_linha["chave"]
+    assert armazem2.gravar_eventos(7, antiga) == 0
+    assert not [p for p in pedidos if p.method == "POST"]
+    patch2 = json.loads(next(p for p in pedidos if p.method == "PATCH").content)
+    assert patch2 == {"imagem": "https://x/capa.jpg"}           # só o que faltava
