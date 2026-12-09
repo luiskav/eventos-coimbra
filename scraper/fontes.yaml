@@ -22,6 +22,10 @@ fontes:
     categoria: outro
     seletor: ""
     ativa: true
+    nota: >-
+      O "Café Curto" é um ciclo de concertos às terças-feiras às 19:30: cria só os concertos
+      com nome e data próprios (ex.: "Pedro Melo Alves - Café Curto"), nunca a página geral
+      "Café Curto 2026" nem um evento "Café Curto" sem data concreta.
 
   - id: tagv
     nome: Teatro Académico de Gil Vicente
