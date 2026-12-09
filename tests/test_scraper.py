@@ -199,7 +199,7 @@ def test_processar_fonte_grava_com_armazem(monkeypatch):
         def garantir_fonte(self, fonte):
             return 7
 
-        def gravar_eventos(self, source_id, eventos):
+        def gravar_eventos(self, source_id, eventos, prioritaria=False, link_padrao=""):
             self.gravados = (source_id, eventos)
             return 2
 

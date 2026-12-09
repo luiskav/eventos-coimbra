@@ -13,7 +13,8 @@ from scraper import modalidades, repetidos
 from scraper.models import EventoExtraido
 from scraper.normalize import chave_evento
 
-CAMPOS_EXISTENTES = "id,chave,titulo,inicio,fim,local,categoria,preco,descricao,imagem,permanente"
+CAMPOS_EXISTENTES = ("id,chave,titulo,inicio,fim,local,categoria,preco,descricao,imagem,"
+                     "permanente,url,source_id")
 
 
 class ErroArmazem(Exception):
@@ -32,6 +33,10 @@ class Armazem:
             timeout=30,
             transport=transporte,
         )
+        # ids (tabela sources) das fontes prioritárias (ex.: sugestões aprovadas no
+        # formulário). Um evento corrigido por uma delas fica com o source_id dela e as
+        # outras fontes deixam de o poder alterar (só completar o que falte).
+        self.fontes_prioritarias: set[int] = set()
 
     def _verificar(self, resposta: httpx.Response) -> httpx.Response:
         if resposta.status_code >= 400:
@@ -93,10 +98,15 @@ class Armazem:
         ))
         return [linha for linha in resposta.json() if linha.get("titulo")]
 
-    def gravar_eventos(self, source_id: int, eventos: list[EventoExtraido]) -> int:
+    def gravar_eventos(self, source_id: int, eventos: list[EventoExtraido],
+                       prioritaria: bool = False, link_padrao: str = "") -> int:
         """Grava os eventos e devolve quantos são novos.
 
-        - Mesma chave: atualiza o evento (upsert).
+        - Mesma chave: atualiza o evento (upsert), salvo se foi corrigido por uma fonte
+          prioritária e esta não o é: aí só completa o que faltar.
+        - Fonte prioritária (sugestões aprovadas) e evento parecido já existente
+          (repetidos.mesmo_evento_sugerido): corrige-o com a data, hora, preço, link e
+          descrição da sugestão, em vez de criar outro.
         - Provável repetido de um evento de outra fonte: não cria outro; só
           completa o que já existe com o que lhe faltar (preço, imagem, ...).
         Os repetidos ficam em self.repetidos, para o resumo da execução.
@@ -112,11 +122,23 @@ class Armazem:
         atuais = self.eventos_atuais()
         chaves_atuais = {e["chave"] for e in atuais}
 
+        por_chave = {e["chave"]: e for e in atuais}
         a_gravar = []
         for chave, linha in linhas.items():
             if chave in chaves_atuais:
+                existente = por_chave[chave]
+                if (not prioritaria and existente.get("source_id") != source_id
+                        and existente.get("source_id") in self.fontes_prioritarias):
+                    self._completar(existente, linha)  # corrigido à mão: não se mexe
+                    continue
                 a_gravar.append(linha)
                 continue
+            if prioritaria:
+                igual = next((e for e in atuais
+                              if repetidos.mesmo_evento_sugerido(linha, e)), None)
+                if igual is not None:
+                    self._corrigir(igual, linha, source_id, link_padrao)
+                    continue
             igual = next((e for e in atuais if repetidos.provavel_repetido(linha, e)), None)
             if igual is None:
                 a_gravar.append(linha)
@@ -145,6 +167,31 @@ class Armazem:
                     headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
                 ))
         return len({linha["chave"] for linha in a_gravar} - existentes)
+
+    def _completar(self, existente: dict, linha: dict) -> None:
+        extra = repetidos.complemento(existente, linha)
+        if extra:
+            self._verificar(self.cliente.patch(
+                "/events", params={"id": f"eq.{existente['id']}"}, json=extra,
+                headers={"Prefer": "return=minimal"},
+            ))
+            existente.update(extra)
+        self.repetidos.append(
+            f"{linha['titulo']} = #{existente['id']} (corrigido por sugestão: não se altera"
+            + (f"; completado: {', '.join(extra)})" if extra else ")"))
+
+    def _corrigir(self, existente: dict, linha: dict, source_id: int, link_padrao: str) -> None:
+        mudancas = repetidos.correcao(existente, linha, link_padrao)
+        mudancas["source_id"] = source_id  # passa a ser protegido (ver fontes_prioritarias)
+        self._verificar(self.cliente.patch(
+            "/events", params={"id": f"eq.{existente['id']}"}, json=mudancas,
+            headers={"Prefer": "return=minimal"},
+        ))
+        existente.update(mudancas)
+        campos = [c for c in mudancas if c != "source_id"]
+        self.repetidos.append(
+            f"{linha['titulo']} = #{existente['id']} {existente['titulo']} (sugestão aprovada"
+            + (f"; corrigido: {', '.join(campos)})" if campos else "; sem diferenças)"))
 
     def eventos_sem_imagem(self, agora: datetime | None = None) -> list[dict]:
         """Eventos atuais (de todas as fontes) sem imagem e com link (ver imagens.py)."""
