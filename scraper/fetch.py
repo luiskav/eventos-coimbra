@@ -109,3 +109,55 @@ def limpar_html(html: str, base_url: str, seletor: str = "",
     texto = "\n".join(linha for linha in linhas if linha)
     texto = re.sub(r"\n{3,}", "\n\n", texto)
     return texto[:max_caracteres]
+
+
+# --- Páginas de agenda sem datas (ex.: BOL): abrir a página de cada evento -----------
+MAX_LINKS = 25            # páginas de eventos abertas por fonte, no máximo
+MAX_POR_EVENTO = 4000     # caracteres de cada página de evento enviados ao Claude
+
+
+def links_de_eventos(html: str, base_url: str, padrao: str,
+                     maximo: int = MAX_LINKS) -> list[str]:
+    """Links (absolutos, sem repetir, pela ordem da página) que contêm `padrao`.
+
+    Ex.: na BOL, padrao "/Comprar/Bilhetes/" apanha as páginas dos espetáculos e
+    deixa de fora as de compra (".../Lotacao").
+    """
+    sopa = BeautifulSoup(html, "html.parser")
+    vistos: list[str] = []
+    for a in sopa.find_all("a", href=True):
+        url = urljoin(base_url, a["href"]).split("#")[0]
+        if padrao not in url or url.rstrip("/").lower().endswith("/lotacao"):
+            continue
+        if url not in vistos:
+            vistos.append(url)
+        if len(vistos) >= maximo:
+            break
+    return vistos
+
+
+def imagem_og(html: str, base_url: str) -> str:
+    sopa = BeautifulSoup(html, "html.parser")
+    meta = sopa.find("meta", attrs={"property": "og:image"}) or \
+        sopa.find("meta", attrs={"name": "og:image"})
+    return urljoin(base_url, meta["content"]) if meta and meta.get("content") else ""
+
+
+def textos_dos_eventos(html: str, base_url: str, padrao: str, cliente: httpx.Client,
+                       seletor: str = "", maximo: int = MAX_LINKS) -> tuple[str, list[str]]:
+    """Abre a página de cada evento da agenda e junta os textos (um bloco por evento).
+
+    Devolve o texto para o Claude e os erros (uma página que falhe não pára as outras).
+    """
+    blocos, erros = [], []
+    for url in links_de_eventos(html, base_url, padrao, maximo):
+        try:
+            pagina = obter_pagina(url, cliente)
+        except ErroRecolha as erro:
+            erros.append(str(erro))
+            continue
+        imagem = imagem_og(pagina, url)
+        texto = limpar_html(pagina, url, seletor, MAX_POR_EVENTO)
+        blocos.append(f"=== Evento [link: {url}]"
+                      + (f" [imagem: {imagem}]" if imagem else "") + f" ===\n{texto}")
+    return "\n\n".join(blocos), erros

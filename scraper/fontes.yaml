@@ -3,6 +3,9 @@
 # diários" encontrou (out. 2026). O scraper verifica o robots.txt antes de cada visita.
 # Antes de ativar uma fonte, lê os termos de utilização do site.
 # "seletor" (opcional) = seletor CSS da zona da agenda, para mandar menos texto ao Claude.
+# "seguir_links" (opcional) = para agendas que não mostram as datas (ex.: BOL): o scraper
+#   abre cada link que contenha este texto (até "max_links", 25 por omissão) e manda ao
+#   Claude o texto das páginas dos eventos.
 
 cidade: Coimbra
 
@@ -157,6 +160,19 @@ fontes:
     seletor: ""
     ativa: true
 
+  # ESN Coimbra (Erasmus Student Network): festas, Meeting Points, jantares e visitas
+  # para estudantes internacionais. A página do organizador no Viral Agenda junta-os.
+  - id: esn-coimbra
+    nome: ESN Coimbra – Erasmus (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/ESNCOIMBRA
+    categoria: academico
+    seletor: ""
+    nota: >-
+      São eventos para estudantes Erasmus e internacionais: começa a descrição por
+      "Para estudantes Erasmus e internacionais." quando o evento não for aberto a todos.
+      Ignora a secção de eventos passados.
+    ativa: true
+
   # Fnac Fórum Coimbra: concertos, comedy nights, apresentações de livros.
   - id: fnac-coimbra
     nome: Fnac Fórum Coimbra (via Viral Agenda)
@@ -256,6 +272,37 @@ fontes:
     url: https://docs.google.com/spreadsheets/d/1kovaUTpaT29Yg92jvvXUGDZslVLYYvABGoUezcF0aVs/edit
     ig_id: "17841456608569190"
     categoria: outro
+    ativa: true
+
+  # BOL (bilheteira): cada sala tem a sua página <sala>.bol.pt, mas a lista não mostra as
+  # datas; o scraper abre a página de cada espetáculo ("seguir_links"). Para juntar outra
+  # sala de Coimbra que venda na BOL, copia este bloco e troca o id, o nome e o url.
+  - id: bol-salao-brazil
+    nome: BOL – Salão Brazil
+    url: https://salaobrazil.bol.pt/
+    seguir_links: /Comprar/Bilhetes/
+    max_links: 25
+    categoria: musica
+    nota: >-
+      Cada bloco "=== Evento ... ===" é a página de um espetáculo na BOL. A data e a hora
+      estão em "Sessão" (ex.: "12 dez 2026 22:00") e o preço em "Preços". O url do evento
+      é o [link: ...] do cabeçalho do bloco e a imagem é a [imagem: ...] do cabeçalho.
+      Só eventos em Coimbra.
+    ativa: true
+
+  # BOL – TAGV: a programação também está no site do TAGV (fonte "tagv"); a BOL junta o
+  # preço, o link de compra e o cartaz. Os repetidos juntam-se num só evento.
+  - id: bol-tagv
+    nome: BOL – TAGV
+    url: https://tagv.bol.pt/
+    seguir_links: /Comprar/Bilhetes/
+    max_links: 30
+    categoria: teatro
+    nota: >-
+      Cada bloco "=== Evento ... ===" é a página de um espetáculo na BOL. A data e a hora
+      estão em "Sessão" e o preço em "Preços". O url do evento é o [link: ...] do
+      cabeçalho do bloco e a imagem é a [imagem: ...] do cabeçalho. Ignora passes e
+      cartões-oferta. O local é "Teatro Académico de Gil Vicente (TAGV)".
     ativa: true
 
   # Sugestões do público: respostas do Google Form "Sugerir um evento" (ideia 1 do Palcus).
