@@ -98,7 +98,17 @@ def processar_fonte(fonte: dict, cidade: str, ensaio: bool, offline: bool,
         html = fetch.obter_pagina(base_url, cliente_http)
 
     # 2. limpar e 3. extrair com o Claude
-    texto = fetch.limpar_html(html, base_url, fonte.get("seletor") or "")
+    if fonte.get("seguir_links"):
+        # a agenda não tem as datas (ex.: BOL): abre-se a página de cada evento
+        texto, erros = fetch.textos_dos_eventos(
+            html, base_url, fonte["seguir_links"], cliente_http,
+            fonte.get("seletor_evento") or "", int(fonte.get("max_links") or fetch.MAX_LINKS))
+        for erro in erros:
+            print(f"  página de evento — {erro}")
+        if not texto:
+            raise fetch.ErroRecolha("Não encontrei links de eventos na agenda")
+    else:
+        texto = fetch.limpar_html(html, base_url, fonte.get("seletor") or "")
     argumentos = dict(texto=texto, fonte=fonte["nome"], hoje=agora.date().isoformat(),
                       cidade=cidade, categoria=fonte.get("categoria", "outro"),
                       nota=fonte.get("nota") or "")
