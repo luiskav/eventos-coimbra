@@ -157,6 +157,19 @@ fontes:
     seletor: ""
     ativa: true
 
+  # ESN Coimbra (Erasmus Student Network): festas, Meeting Points, jantares e visitas
+  # para estudantes internacionais. A página do organizador no Viral Agenda junta-os.
+  - id: esn-coimbra
+    nome: ESN Coimbra – Erasmus (via Viral Agenda)
+    url: https://www.viralagenda.com/pt/p/ESNCOIMBRA
+    categoria: academico
+    seletor: ""
+    nota: >-
+      São eventos para estudantes Erasmus e internacionais: começa a descrição por
+      "Para estudantes Erasmus e internacionais." quando o evento não for aberto a todos.
+      Ignora a secção de eventos passados.
+    ativa: true
+
   # Fnac Fórum Coimbra: concertos, comedy nights, apresentações de livros.
   - id: fnac-coimbra
     nome: Fnac Fórum Coimbra (via Viral Agenda)
