@@ -245,6 +245,19 @@ fontes:
     categoria: outro
     ativa: true
 
+  # Instagram das salas e organizadores, pela API oficial da Meta (Business Discovery).
+  # A lista de contas é a Google Sheet abaixo (Conta | Nome | Local | Categoria | Ativa |
+  # Notas), que o Luis mantém: acrescentar uma linha = passar a seguir; Ativa "não" = pausa.
+  # Partilhada como "Qualquer pessoa com o link: Leitor". Token: META_TOKEN (GitHub Secrets).
+  # ig_id é o id da conta @my.own.city.coimbra, de onde se fazem os pedidos (não é segredo).
+  - id: instagram
+    nome: Instagram (salas e organizadores)
+    tipo: instagram
+    url: https://docs.google.com/spreadsheets/d/1kovaUTpaT29Yg92jvvXUGDZslVLYYvABGoUezcF0aVs/edit
+    ig_id: "17841456608569190"
+    categoria: outro
+    ativa: true
+
   # Sugestões do público: respostas do Google Form "Sugerir um evento" (ideia 1 do Palcus).
   # Só entram as linhas com "sim" na coluna Publicar (escreves tu, depois de rever).
   # Partilhada como "Qualquer pessoa com o link: Leitor". Ver docs/MANUAL.md.
