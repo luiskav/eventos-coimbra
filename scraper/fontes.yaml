@@ -290,6 +290,21 @@ fontes:
       Só eventos em Coimbra.
     ativa: true
 
+  # BOL – TAGV: a programação também está no site do TAGV (fonte "tagv"); a BOL junta o
+  # preço, o link de compra e o cartaz. Os repetidos juntam-se num só evento.
+  - id: bol-tagv
+    nome: BOL – TAGV
+    url: https://tagv.bol.pt/
+    seguir_links: /Comprar/Bilhetes/
+    max_links: 30
+    categoria: teatro
+    nota: >-
+      Cada bloco "=== Evento ... ===" é a página de um espetáculo na BOL. A data e a hora
+      estão em "Sessão" e o preço em "Preços". O url do evento é o [link: ...] do
+      cabeçalho do bloco e a imagem é a [imagem: ...] do cabeçalho. Ignora passes e
+      cartões-oferta. O local é "Teatro Académico de Gil Vicente (TAGV)".
+    ativa: true
+
   # Sugestões do público: respostas do Google Form "Sugerir um evento" (ideia 1 do Palcus).
   # Só entram as linhas com "sim" na coluna Publicar (escreves tu, depois de rever).
   # Partilhada como "Qualquer pessoa com o link: Leitor". Ver docs/MANUAL.md.
