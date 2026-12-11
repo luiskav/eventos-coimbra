@@ -10,6 +10,9 @@ Uso:
         # fonte do tipo "folha" (Google Sheet): lê tests/fixtures/manual.csv, sem Claude
   python -m scraper.run --fonte imagens
         # só vai buscar as imagens em falta (og:image) dos eventos atuais; sem Claude
+  python -m scraper.run --fonte instagram --ensaio --offline
+        # fonte do tipo "instagram": contas em tests/fixtures/instagram.csv, publicações em
+        # tests/fixtures/instagram_<conta>.json e eventos em tests/fixtures/instagram.json
 """
 
 import argparse
@@ -23,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-from scraper import extract, fetch, folha, imagens, modalidades
+from scraper import extract, fetch, folha, imagens, instagram, modalidades
 from scraper.models import validar_eventos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -75,6 +78,15 @@ def processar_fonte(fonte: dict, cidade: str, ensaio: bool, offline: bool,
         return _validar_e_gravar(resultado, registo, base_url, agora, ensaio, fonte, armazem,
                                  cliente_http)
 
+    # Instagram (API oficial da Meta): uma chamada ao Claude por conta da folha de contas
+    if fonte.get("tipo") == "instagram":
+        resultado = ler_fonte_instagram(fonte, cidade, ensaio, offline, cliente_http, agora)
+        registo["encontrados"] = len(resultado.eventos)
+        registo["tokens_entrada"] = resultado.tokens_entrada
+        registo["tokens_saida"] = resultado.tokens_saida
+        return _validar_e_gravar(resultado, registo, "https://www.instagram.com/", agora,
+                                 ensaio, fonte, armazem, cliente_http)
+
     # 1. obter o HTML
     guardado = FIXTURES / f"{fonte['id']}.html"
     if ensaio and guardado.exists():
@@ -108,6 +120,63 @@ def ler_fonte_folha(fonte: dict, ensaio: bool, cliente_http,
 
     Não consulta o robots.txt: a folha é nossa e é lida pelo link de exportação.
     """
+    texto = _csv_da_folha(fonte, ensaio, cliente_http, hoje)
+    eventos, ignoradas = folha.ler_folha(texto, fonte.get("link_padrao") or "",
+                                         bool(fonte.get("exige_aprovacao")))
+    for motivo in ignoradas:
+        print(f"  ignorada — {motivo}")
+    return extract.Resultado(eventos=eventos)
+
+
+def ler_fonte_instagram(fonte: dict, cidade: str, ensaio: bool, offline: bool,
+                        cliente_http, agora: datetime) -> extract.Resultado:
+    """Lê a folha de contas e, para cada conta, as publicações recentes (scraper/instagram.py).
+
+    Uma conta com erro (não profissional, mudou de nome, ...) não pára as outras.
+    """
+    contas, ignoradas = instagram.ler_contas(_csv_da_folha(fonte, ensaio, cliente_http,
+                                                           agora.date()))
+    for motivo in ignoradas:
+        print(f"  ignorada — {motivo}")
+    token = os.environ.get("META_TOKEN", "")
+    ig_id = str(fonte.get("ig_id") or "")
+    if not ensaio and not token:
+        raise fetch.ErroRecolha("Falta o META_TOKEN (GitHub Secrets)")
+    total = extract.Resultado(eventos=[])
+    for c in contas:
+        guardado = FIXTURES / f"instagram_{c['conta']}.json"
+        try:
+            if ensaio and guardado.exists():
+                posts = json.loads(datas_relativas(guardado.read_text(encoding="utf-8"),
+                                                   agora.date()))
+            elif ensaio:
+                continue
+            else:
+                posts = instagram.publicacoes(cliente_http, ig_id, token, c["conta"])
+        except instagram.ErroInstagram as erro:
+            print(f"  instagram — {erro}")
+            continue
+        texto = instagram.texto_publicacoes(posts, agora)
+        print(f"  @{c['conta']}: {len(posts)} publicações, "
+              f"{texto.count('[link: ')} recentes")
+        if not texto:
+            continue
+        argumentos = dict(texto=texto, fonte=f"Instagram @{c['conta']}",
+                          hoje=agora.date().isoformat(), cidade=cidade,
+                          categoria=c["categoria"] or fonte.get("categoria", "outro"),
+                          nota=instagram.nota_da_conta(c, fonte.get("nota") or ""))
+        if offline:
+            r = ClaudeFalso(FIXTURES / f"{fonte['id']}.json", agora.date()).extrair(
+                **argumentos)
+        else:
+            r = extract.extrair_eventos(**argumentos)
+        total.eventos.extend(r.eventos)
+        total.tokens_entrada += r.tokens_entrada
+        total.tokens_saida += r.tokens_saida
+    return total
+
+
+def _csv_da_folha(fonte: dict, ensaio: bool, cliente_http, hoje: date | None = None) -> str:
     guardado = FIXTURES / f"{fonte['id']}.csv"
     if ensaio and guardado.exists():
         texto = datas_relativas(guardado.read_text(encoding="utf-8"),
@@ -126,11 +195,7 @@ def ler_fonte_folha(fonte: dict, ensaio: bool, cliente_http,
             raise fetch.ErroRecolha("A folha pediu login: partilha-a como "
                                     "'Qualquer pessoa com o link: Leitor'")
         texto = resposta.text
-    eventos, ignoradas = folha.ler_folha(texto, fonte.get("link_padrao") or "",
-                                         bool(fonte.get("exige_aprovacao")))
-    for motivo in ignoradas:
-        print(f"  ignorada — {motivo}")
-    return extract.Resultado(eventos=eventos)
+    return texto
 
 
 MAX_PAGINAS_DESPORTO = 15  # páginas de eventos abertas por fonte, no máximo

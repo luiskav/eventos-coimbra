@@ -72,6 +72,31 @@ Perguntas do formulário (os nomes têm de ser exatamente estes):
 Na folha de respostas, acrescenta à direita uma coluna com o título **Publicar**.
 A fonte `sugestoes` do `scraper/fontes.yaml` lê essa folha todas as manhãs.
 
+## 4b. Instagram das salas e organizadores (API oficial da Meta)
+
+A lista de contas a seguir é a Google Sheet **"My Own City – Instagram a seguir"**
+(pasta Events Coimbra no Drive), partilhada como "Qualquer pessoa com o link: Leitor".
+
+| Conta | Nome | Local | Categoria | Ativa | Notas |
+|---|---|---|---|---|---|
+| salao_brazil | Salão Brazil | Salão Brazil | musica | sim | |
+
+- **Conta**: o @ (com ou sem @, ou o link do perfil). Só contas profissionais
+  (Empresa ou Criador); as pessoais aparecem no log como erro e são ignoradas.
+- **Local**: sala habitual, para quando a publicação não diz onde é.
+- **Categoria**: musica, teatro, exposicao, desporto, academico, familia, feira,
+  cinema, gastronomia ou outro; vazia = outro.
+- **Ativa**: "não" para pôr em pausa sem apagar a linha; vazia = ativa.
+- **Notas**: regra extra para o Claude (ex.: "só concertos com nome").
+
+Todos os dias, o scraper lê as publicações das últimas 3 semanas de cada conta ativa
+(Business Discovery, a partir de @my.own.city.coimbra) e o Claude extrai os eventos
+com data. Uma chamada ao Claude por conta com publicações recentes.
+
+O token é o `META_TOKEN` (utilizador do sistema "myowncity-scraper" no portfólio
+My Own City, sem validade) e está só nos GitHub Secrets. Se for revogado, gera-se um
+novo no mesmo utilizador do sistema e substitui-se o secret.
+
 ## 5. Versão em inglês
 
 A interface tem português e inglês; os eventos ficam sempre na língua original.
