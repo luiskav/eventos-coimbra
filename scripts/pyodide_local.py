@@ -58,7 +58,21 @@ def fecho(pacotes: dict, sementes: list[str]) -> list[str]:
     return vistos
 
 
+def corrigir_url(dist: str) -> None:
+    """O flet 1.1.2 escreve flet.pyodideUrl="pyodide/pyodide.mjs" (caminho relativo).
+    O import() do Web Worker não aceita esse formato ("Failed to resolve module
+    specifier"): passa a ser um URL absoluto, calculado no browser a partir da página."""
+    index = Path(dist) / "index.html"
+    html = index.read_text(encoding="utf-8")
+    errado = 'flet.pyodideUrl="pyodide/pyodide.mjs";'
+    certo = 'flet.pyodideUrl=new URL("pyodide/pyodide.mjs", document.baseURI).href;'
+    if errado in html:
+        index.write_text(html.replace(errado, certo), encoding="utf-8")
+        print("ok flet.pyodideUrl absoluto")
+
+
 def main(dist: str) -> int:
+    corrigir_url(dist)
     pasta = Path(dist) / "pyodide"
     lock = json.loads((pasta / "pyodide-lock.json").read_text(encoding="utf-8"))
     versao = json.loads((pasta / "package.json").read_text(encoding="utf-8"))["version"]
