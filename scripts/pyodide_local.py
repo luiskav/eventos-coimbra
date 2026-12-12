@@ -13,6 +13,7 @@ Uso: python scripts/pyodide_local.py dist
 import hashlib
 import json
 import sys
+import tarfile
 import urllib.request
 from pathlib import Path
 
@@ -21,6 +22,27 @@ from pathlib import Path
 SEMENTES = ["micropip", "packaging", "msgpack", "httpx", "httpcore", "h11", "anyio",
             "sniffio", "idna", "certifi", "typing-extensions"]
 CDN = "https://cdn.jsdelivr.net/pyodide/v{versao}/full/{ficheiro}"
+# alternativa quando o jsDelivr falha: o pacote completo da versão, nas releases do GitHub
+GITHUB = "https://github.com/pyodide/pyodide/releases/download/{versao}/pyodide-{versao}.tar.bz2"
+
+
+def _descarregar(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=60) as resposta:
+        return resposta.read()
+
+
+def _do_github(versao: str, ficheiros: set[str], pasta: Path) -> None:
+    """Extrai os ficheiros em falta do pacote completo do GitHub (lido em streaming)."""
+    print(f"jsDelivr indisponível: a usar {GITHUB.format(versao=versao)}")
+    pedido = urllib.request.urlopen(GITHUB.format(versao=versao), timeout=300)
+    with tarfile.open(fileobj=pedido, mode="r|bz2") as tar:
+        for membro in tar:
+            nome = Path(membro.name).name
+            if membro.isfile() and nome in ficheiros:
+                (pasta / nome).write_bytes(tar.extractfile(membro).read())
+                ficheiros.discard(nome)
+                if not ficheiros:
+                    break
 
 
 def fecho(pacotes: dict, sementes: list[str]) -> list[str]:
@@ -41,13 +63,26 @@ def main(dist: str) -> int:
     lock = json.loads((pasta / "pyodide-lock.json").read_text(encoding="utf-8"))
     versao = json.loads((pasta / "package.json").read_text(encoding="utf-8"))["version"]
     pacotes = lock["packages"]
-    for nome in fecho(pacotes, SEMENTES):
+    nomes = fecho(pacotes, SEMENTES)
+    em_falta = set()
+    for nome in nomes:
         info = pacotes[nome]
         destino = pasta / info["file_name"]
-        if not destino.exists():
-            url = CDN.format(versao=versao, ficheiro=info["file_name"])
-            with urllib.request.urlopen(url, timeout=60) as resposta:
-                destino.write_bytes(resposta.read())
+        if destino.exists():
+            continue
+        try:
+            destino.write_bytes(_descarregar(CDN.format(versao=versao,
+                                                        ficheiro=info["file_name"])))
+        except OSError:
+            em_falta.add(info["file_name"])
+    if em_falta:
+        _do_github(versao, em_falta, pasta)
+        if em_falta:
+            print(f"não encontrei: {', '.join(sorted(em_falta))}")
+            return 1
+    for nome in nomes:
+        info = pacotes[nome]
+        destino = pasta / info["file_name"]
         if hashlib.sha256(destino.read_bytes()).hexdigest() != info["sha256"]:
             print(f"sha256 errado: {destino.name}")
             return 1
