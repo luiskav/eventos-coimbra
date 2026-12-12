@@ -43,6 +43,9 @@ jobs:
           --app-description "Tudo o que acontece em Coimbra, num só sítio"
           --pwa-theme-color "#0A0A0A"
           --pwa-background-color "#0A0A0A"
+          --no-cdn
+      - name: Pyodide servido pelo próprio site (sem depender do jsDelivr)
+        run: python scripts/pyodide_local.py dist
       - name: Ecrã de carregamento animado (bloco G)
         run: python scripts/splash.py dist/index.html
       - name: Confirmar que o site foi gerado
