@@ -1,15 +1,15 @@
 # Recolha diária de eventos (Fase 2, tarefa 2.9)
 name: Scraper
 on:
+  # O despertador principal é o Supabase (supabase/11_despertador_scraper.sql): às 04:17
+  # UTC chama a API do GitHub (workflow_dispatch), que arranca logo. Os schedules do
+  # GitHub, que chegam a atrasar horas, ficam só como rede de segurança: recolhem apenas
+  # se ainda não houver nenhuma execução de hoje que tenha terminado bem (ou que esteja
+  # em fila / a correr). O "Publicar site" corre logo a seguir (workflow_run).
   schedule:
-    # todos os dias às 04:17 UTC (04:17 em Lisboa no inverno, 05:17 no verão), depois das
-    # tarefas Claude (02:00-03:45). O "Publicar site" corre logo a seguir (workflow_run).
     - cron: "17 4 * * *"
-    # Rede de segurança: o GitHub atrasa ou salta agendamentos de madrugada. Às 06:11 UTC
-    # volta a tentar, mas só recolhe se ainda não houver nenhuma execução de hoje que
-    # tenha terminado bem (ou que ainda esteja em fila / a correr).
     - cron: "11 6 * * *"
-  workflow_dispatch:        # botão "Run workflow" para correr à mão
+  workflow_dispatch:        # Supabase e o botão "Run workflow" (correm sempre)
     inputs:
       fonte:
         description: "id de uma só fonte (vazio = todas as ativas)"
@@ -35,8 +35,9 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           AGENDA: ${{ github.event.schedule }}
         run: |
-          # só a execução das 06:11 é que verifica; as outras correm sempre
-          if [ "$AGENDA" != "11 6 * * *" ]; then
+          # só as execuções agendadas pelo GitHub verificam; as lançadas (Supabase ou
+          # "Run workflow") correm sempre
+          if [ -z "$AGENDA" ]; then
             echo "correr=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi

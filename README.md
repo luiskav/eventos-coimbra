@@ -47,5 +47,10 @@ python -m scraper.run --fonte exemplo --ensaio --offline --fontes tests/fixtures
 | `SUPABASE_ANON_KEY` | app | sim (só lê, por causa do RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | scraper | **nunca** |
 | `ANTHROPIC_API_KEY` | scraper | **nunca** |
+| `META_TOKEN` | scraper (Instagram) | **nunca** |
+| `DEV_PAGES_TOKEN` | site de teste | **nunca** |
+
+Fora do GitHub: o token que lança o scraper às 04:17 está no Vault do Supabase
+(`github_token_scraper`, ver `docs/DEPLOY.md`).
 
 Mais detalhe em `docs/DEPLOY.md`.

@@ -72,6 +72,13 @@ Perguntas do formulário (os nomes têm de ser exatamente estes):
 Na folha de respostas, acrescenta à direita uma coluna com o título **Publicar**.
 A fonte `sugestoes` do `scraper/fontes.yaml` lê essa folha todas as manhãs.
 
+**As sugestões aprovadas mandam.** Se uma sugestão com `sim` corresponder a um evento que
+já existe (nome parecido, mesma sala, até 2 dias de diferença), não se cria outro: o
+evento existente fica com a data, a hora, o preço e o link do formulário (e a descrição,
+se a do formulário for mais completa). A partir daí as outras fontes só o podem
+completar (campos vazios), nunca alterar. Por isso, para corrigir um evento que veio
+errado de outra fonte, basta aprovar uma sugestão com os dados certos.
+
 ## 4b. Instagram das salas e organizadores (API oficial da Meta)
 
 A lista de contas a seguir é a Google Sheet **"My Own City – Instagram a seguir"**
@@ -87,9 +94,11 @@ A lista de contas a seguir é a Google Sheet **"My Own City – Instagram a segu
 - **Categoria**: musica, teatro, exposicao, desporto, academico, familia, feira,
   cinema, gastronomia ou outro; vazia = outro.
 - **Ativa**: "não" para pôr em pausa sem apagar a linha; vazia = ativa.
-- **Notas**: regra extra para o Claude (ex.: "só concertos com nome").
+- **Notas**: regra extra para o Claude (ex.: "só concertos com nome"). Para clubes e
+  secções desportivas (ex.: Académica): `só jogos em casa em Coimbra, com data e hora;
+  ignora resultados, jogos fora, treinos e convocatórias`, com Categoria `desporto`.
 
-Todos os dias, o scraper lê as publicações das últimas 3 semanas de cada conta ativa
+Todos os dias (na recolha das 04:17 UTC), o scraper lê as publicações das últimas 3 semanas de cada conta ativa
 (Business Discovery, a partir de @my.own.city.coimbra) e o Claude extrai os eventos
 com data. Uma chamada ao Claude por conta com publicações recentes.
 
