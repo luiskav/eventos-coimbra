@@ -17,7 +17,18 @@ from agenda import hora_local
 from i18n import t
 
 MAX_DIAS_SEGUIDOS = 7  # exposições longas: ponto só no primeiro e no último dia
-LADO = 40              # cada dia é um quadrado de 40 px
+LADO_MAXIMO = 44       # cada dia é um quadrado de, no máximo, 44 px
+ESPACO = 2             # entre dias
+MARGEM_ECRA = 12       # do diálogo à borda do ecrã (o Material usa 40: não cabia)
+MARGEM_DENTRO = 14     # do conteúdo à borda do diálogo
+
+
+def lado_do_dia(largura_ecra) -> int:
+    """Tamanho de cada dia para as 7 colunas caberem no ecrã (telemóveis de 320 px a PC)."""
+    if not isinstance(largura_ecra, int | float) or largura_ecra <= 0:
+        largura_ecra = 360
+    livre = largura_ecra - 2 * MARGEM_ECRA - 2 * MARGEM_DENTRO - 6 * ESPACO
+    return int(max(30, min(LADO_MAXIMO, livre // 7)))
 
 
 def dias_com_favoritos(eventos, favoritos: set[int]) -> set[date]:
@@ -55,12 +66,17 @@ class Calendario:
         self.mes = (hoje.year, hoje.month)
         self.inicio: date | None = None
         self.fim: date | None = None
-        self.grelha = ft.Column(spacing=2, tight=True)
-        self.titulo_mes = ft.Text(size=16, weight=ft.FontWeight.W_600)
+        self.lado = lado_do_dia(getattr(app.page, "width", None))
+        self.grelha = ft.Column(spacing=ESPACO, tight=True)
+        self.titulo_mes = ft.Text(size=16, weight=ft.FontWeight.W_600, no_wrap=True,
+                                  max_lines=1)
         self.resumo = ft.Text(size=13)
         self.botao_ok = ft.TextButton(t("calendario_ok"), on_click=self._confirmar)
         self.dialogo = ft.AlertDialog(
             modal=False,
+            inset_padding=ft.Padding.symmetric(horizontal=MARGEM_ECRA, vertical=24),
+            content_padding=ft.Padding.only(left=MARGEM_DENTRO, right=MARGEM_DENTRO,
+                                            top=MARGEM_DENTRO),
             content=ft.Container(ft.Column([
                 ft.Row([
                     ft.IconButton(ft.Icons.CHEVRON_LEFT, on_click=lambda e: self.mudar_mes(-1)),
@@ -69,13 +85,19 @@ class Calendario:
                 ]),
                 self.grelha,
                 self.resumo,
-            ], spacing=8, tight=True), width=7 * (LADO + 2) + 8),
+            ], spacing=8, tight=True), width=self._largura()),
             actions=[ft.TextButton(t("calendario_cancelar"), on_click=self._fechar),
                      self.botao_ok],
         )
 
     # ------------------------------------------------------------------
+    def _largura(self) -> int:
+        return 7 * self.lado + 6 * ESPACO
+
     def abrir(self, atual: tuple[date, date] | None = None):
+        # o ecrã pode ter rodado ou mudado de tamanho desde a última vez
+        self.lado = lado_do_dia(getattr(self.app.page, "width", None))
+        self.dialogo.content.width = self._largura()
         if atual:
             self.inicio, self.fim = atual
             self.mes = (atual[0].year, atual[0].month)
@@ -119,11 +141,12 @@ class Calendario:
         favoritos = dias_com_favoritos(self.app.eventos, self.app.favoritos.ids)
         cabecalho = ft.Row([ft.Container(ft.Text(i18n.dia_semana(n)[0].upper(), size=12,
                                                  color=cfg.cor_texto_2),
-                                         width=LADO, alignment=ft.Alignment.CENTER)
-                            for n in range(7)], spacing=2)
+                                         width=self.lado, alignment=ft.Alignment.CENTER)
+                            for n in range(7)], spacing=ESPACO)
         linhas = [cabecalho]
         for semana in semanas(ano, mes):
-            linhas.append(ft.Row([self._dia(dia, favoritos) for dia in semana], spacing=2))
+            linhas.append(ft.Row([self._dia(dia, favoritos) for dia in semana],
+                                 spacing=ESPACO))
         self.grelha.controls = linhas
         escolha = self.escolha()
         self.resumo.value = (t("calendario_ajuda") if not escolha else
@@ -134,7 +157,7 @@ class Calendario:
     def _dia(self, dia: date | None, favoritos: set[date]) -> ft.Control:
         cfg = self.app.config
         if dia is None:
-            return ft.Container(width=LADO, height=LADO)
+            return ft.Container(width=self.lado, height=self.lado)
         ativo = self.primeiro <= dia <= self.ultimo
         escolha = self.escolha()
         nas_pontas = escolha is not None and dia in escolha
@@ -145,11 +168,12 @@ class Calendario:
                              bgcolor=(cfg.cor_fundo if nas_pontas else cfg.cor_destaque)
                              if dia in favoritos else None)
         return ft.Container(
-            ft.Column([ft.Text(str(dia.day), size=14, color=cor_texto,
+            ft.Column([ft.Text(str(dia.day), size=14 if self.lado >= 36 else 13,
+                               color=cor_texto,
                                weight=ft.FontWeight.W_600 if nas_pontas else None),
                        ponto], spacing=1, tight=True,
                       horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-            width=LADO, height=LADO, alignment=ft.Alignment.CENTER,
+            width=self.lado, height=self.lado, alignment=ft.Alignment.CENTER,
             border_radius=theme.RAIO_PILULA if nas_pontas else 8,
             bgcolor=(cfg.cor_destaque if nas_pontas else
                      cfg.cor_superficie_2 if no_meio else None),

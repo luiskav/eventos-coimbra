@@ -198,3 +198,14 @@ def test_calendario_tem_pontos_nos_dias_dos_favoritos_e_escolhe_datas(config):
     assert cal.escolha() == (date(2026, 12, 24), date(2026, 12, 24))
     cal._confirmar()
     assert escolhidas == [(date(2026, 12, 24), date(2026, 12, 24))]
+
+
+def test_calendario_cabe_em_telemoveis_estreitos():
+    from views import calendario
+
+    for largura in (320, 360, 393, 411, 1280, None):
+        lado = calendario.lado_do_dia(largura)
+        total = (7 * lado + 6 * calendario.ESPACO + 2 * calendario.MARGEM_DENTRO
+                 + 2 * calendario.MARGEM_ECRA)
+        assert total <= (largura or 360), largura
+    assert calendario.lado_do_dia(1280) == calendario.LADO_MAXIMO
