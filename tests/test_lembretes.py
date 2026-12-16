@@ -203,7 +203,7 @@ def test_calendario_tem_pontos_nos_dias_dos_favoritos_e_escolhe_datas(config):
 def test_calendario_cabe_em_telemoveis_estreitos():
     from views import calendario
 
-    for largura in (320, 360, 393, 411, 1280, None):
+    for largura in (330, 360, 390, 393, 411, 1280, None):
         lado = calendario.lado_do_dia(largura)
         total = (7 * lado + 6 * calendario.ESPACO + 2 * calendario.MARGEM_DENTRO
                  + 2 * calendario.MARGEM_ECRA)

@@ -18,17 +18,21 @@ from i18n import t
 
 MAX_DIAS_SEGUIDOS = 7  # exposições longas: ponto só no primeiro e no último dia
 LADO_MAXIMO = 44       # cada dia é um quadrado de, no máximo, 44 px
+LADO_MINIMO = 24
 ESPACO = 2             # entre dias
-MARGEM_ECRA = 12       # do diálogo à borda do ecrã (o Material usa 40: não cabia)
-MARGEM_DENTRO = 14     # do conteúdo à borda do diálogo
+# Margens do diálogo do Material, que o Flet (no site e na app) não deixa mudar:
+# 40 px do diálogo à borda do ecrã e 24 px do conteúdo à borda do diálogo.
+MARGEM_ECRA = 40
+MARGEM_DENTRO = 24
 
 
 def lado_do_dia(largura_ecra) -> int:
-    """Tamanho de cada dia para as 7 colunas caberem no ecrã (telemóveis de 320 px a PC)."""
+    """Tamanho de cada dia para as 7 colunas caberem no diálogo (telemóveis de 320 px
+    a PC). Num iPhone de 390 px dá 35 px por dia."""
     if not isinstance(largura_ecra, int | float) or largura_ecra <= 0:
         largura_ecra = 360
     livre = largura_ecra - 2 * MARGEM_ECRA - 2 * MARGEM_DENTRO - 6 * ESPACO
-    return int(max(30, min(LADO_MAXIMO, livre // 7)))
+    return int(max(LADO_MINIMO, min(LADO_MAXIMO, livre // 7)))
 
 
 def dias_com_favoritos(eventos, favoritos: set[int]) -> set[date]:
@@ -74,9 +78,6 @@ class Calendario:
         self.botao_ok = ft.TextButton(t("calendario_ok"), on_click=self._confirmar)
         self.dialogo = ft.AlertDialog(
             modal=False,
-            inset_padding=ft.Padding.symmetric(horizontal=MARGEM_ECRA, vertical=24),
-            content_padding=ft.Padding.only(left=MARGEM_DENTRO, right=MARGEM_DENTRO,
-                                            top=MARGEM_DENTRO),
             content=ft.Container(ft.Column([
                 ft.Row([
                     ft.IconButton(ft.Icons.CHEVRON_LEFT, on_click=lambda e: self.mudar_mes(-1)),
@@ -85,7 +86,8 @@ class Calendario:
                 ]),
                 self.grelha,
                 self.resumo,
-            ], spacing=8, tight=True), width=self._largura()),
+            ], spacing=8, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                width=self._largura()),
             actions=[ft.TextButton(t("calendario_cancelar"), on_click=self._fechar),
                      self.botao_ok],
         )
