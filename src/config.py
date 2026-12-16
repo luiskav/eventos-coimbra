@@ -26,6 +26,7 @@ PADRAO: dict = {
     "logotipo": "",
     "contacto": "",
     "marca": "",  # nome comercial (ex.: Cidral Solutions); vazio = não aparece
+    "responsavel": "",  # nome legal da empresa (aparece no Sobre e nas páginas legais)
     "texto_sobre": "",
     # FASE G: tema escuro e letras (ver docs/DESIGN.md)
     "cor_fundo": "#0A0A0A",
@@ -70,6 +71,7 @@ class Config:
     logotipo: str = ""
     contacto: str = ""
     marca: str = ""
+    responsavel: str = ""
     texto_sobre: str = ""
     cor_fundo: str = "#0A0A0A"
     cor_superficie: str = "#161618"
