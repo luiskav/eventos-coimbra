@@ -121,3 +121,16 @@ def test_filtro_de_subcategorias_na_agenda(config):
     assert agenda.subcategorias == frozenset() and not agenda.linha_subcategorias.visible
     app.abrir_evento(eventos[0])
     assert "Música · Rock" in textos(pagina.views[-1])
+
+
+def test_stand_up_em_musica_tambem_vai_para_teatro():
+    eventos = [{"id": 8, "categoria": "musica", "subcategoria": None,
+                "titulo": "Stand Up Comedy - Glenn Wool", "local": "", "descricao": ""},
+               {"id": 9, "categoria": "musica", "subcategoria": None,
+                "titulo": "Concerto", "local": "", "descricao": ""}]
+    claude = ClaudeFalso([{"id": 8, "categoria": "teatro", "subcategoria": "stand-up"},
+                          {"id": 9, "categoria": "exposicao", "subcategoria": "arte"}])
+    armazem = ArmazemFalso(eventos)
+    classificar.classificar(armazem, claude)
+    assert armazem.mudancas == {8: {"subcategoria": "stand-up", "categoria": "teatro"},
+                                9: {"subcategoria": "outros"}}

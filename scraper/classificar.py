@@ -7,8 +7,8 @@ porque classifica o que já está na base de dados: os eventos atuais sem subcat
 - Desporto: a modalidade do título ("Basquetebol: AAC x ...") -> "basquetebol". Sem Claude.
 - Restantes: o Claude Haiku lê o título, o local e a descrição, em lotes de 40, e escolhe
   uma das subcategorias da categoria (scraper/subcategorias.py). Sem certeza: "outros".
-- Eventos da categoria "outro" que são de outra categoria com subcategoria própria (ex.:
-  stand-up) mudam de categoria (ex.: teatro / stand-up), para ficar tudo junto.
+- Stand-up vai sempre para teatro / stand-up (vinha às vezes em "outro" ou "musica"), e
+  eventos de "outro" que são claramente de outra categoria mudam para essa.
 
 Uso à parte (para classificar tudo de uma vez): python -m scraper.run --fonte subcategorias
 """
@@ -54,9 +54,9 @@ no local ou na descrição, usa "outros". Na música, decide pelo género dos ar
 concerto (ex.: tunas e música coral: "classica-coral"; cante, música tradicional e de
 outros países: "mundo"; DJ sets: "eletronica"). No cinema, "em-cartaz" são os filmes das
 salas comerciais (ex.: Cinemas NOS) e "ciclos" as sessões de cineclubes, ciclos e salas
-culturais. Exceção: um evento da categoria "outro" que seja claramente de outra categoria
-da lista (ex.: stand-up, comédia: categoria "teatro", subcategoria "stand-up") muda de
-categoria.
+culturais. Exceções: stand-up e comédia são sempre categoria "teatro", subcategoria
+"stand-up", seja qual for a categoria que recebeste; e um evento da categoria "outro" que
+seja claramente de outra categoria da lista muda para essa categoria.
 
 Subcategorias por categoria:
 {lista}
@@ -119,9 +119,9 @@ def pedir_ao_claude(eventos: list[dict], cliente=None) -> tuple[dict[int, tuple[
             continue
         categoria = original["categoria"]
         nova, sub = item.get("categoria") or categoria, item.get("subcategoria")
-        if nova != categoria and categoria == "outro" and nova != "desporto" and \
-                subcategorias.valida(nova, sub):
-            categoria = nova  # ex.: stand-up que estava em "outro"
+        muda = categoria == "outro" or (nova, sub) == ("teatro", "stand-up")
+        if nova != categoria and muda and nova != "desporto" and subcategorias.valida(nova, sub):
+            categoria = nova  # ex.: stand-up que estava em "outro" ou em "musica"
         if not subcategorias.valida(categoria, sub):
             sub = subcategorias.OUTROS
         resultado[original["id"]] = (categoria, sub)
