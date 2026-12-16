@@ -53,7 +53,7 @@ def aplicar(pasta: Path) -> list[str]:
     (pasta / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     (pasta / "sitemap.xml").unlink(missing_ok=True)
     return feitas
-  
+
 
 def main(argv: list[str]) -> int:
     if len(argv) != 1 or not Path(argv[0]).is_dir():
