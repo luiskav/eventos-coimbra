@@ -10,6 +10,8 @@ Uso:
         # fonte do tipo "folha" (Google Sheet): lê tests/fixtures/manual.csv, sem Claude
   python -m scraper.run --fonte imagens
         # só vai buscar as imagens em falta (og:image) dos eventos atuais; sem Claude
+  python -m scraper.run --fonte subcategorias
+        # só classifica os eventos atuais sem subcategoria (scraper/classificar.py)
   python -m scraper.run --fonte instagram --ensaio --offline
         # fonte do tipo "instagram": contas em tests/fixtures/instagram.csv, publicações em
         # tests/fixtures/instagram_<conta>.json e eventos em tests/fixtures/instagram.json
@@ -26,7 +28,7 @@ from pathlib import Path
 
 import yaml
 
-from scraper import extract, fetch, folha, imagens, instagram, modalidades
+from scraper import classificar, extract, fetch, folha, imagens, instagram, modalidades
 from scraper.models import validar_eventos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -281,6 +283,16 @@ def main(argv: list[str] | None = None) -> int:
             imagens.preencher_em_falta(armazem, cliente_http)
         return 0
 
+    if args.fonte == "subcategorias":  # só classificar (Claude Haiku, sem fontes)
+        if args.ensaio:
+            parser.error("--fonte subcategorias grava no Supabase; não usar com --ensaio")
+        from scraper.store import Armazem
+
+        armazem = Armazem(os.environ.get("SUPABASE_URL", ""),
+                          os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+        _subcategorias(armazem)
+        return 0
+
     cidade, fontes = carregar_fontes(args.fontes)
     if args.fonte:
         fontes = [f for f in fontes if f["id"] == args.fonte]
@@ -333,8 +345,23 @@ def main(argv: list[str] | None = None) -> int:
                 imagens.preencher_em_falta(armazem, cliente_http)
             except Exception as erro:  # nunca faz falhar a execução
                 print(f"[imagens] ERRO: {erro}")
+            _subcategorias(armazem)
 
     return 1 if falhas == len(fontes) else 0
+
+
+def _subcategorias(armazem) -> None:
+    """No fim de cada recolha: subcategoria dos eventos que ainda não a têm."""
+    try:
+        resumo = classificar.classificar(armazem)
+    except Exception as erro:  # nunca faz falhar a execução
+        print(f"[subcategorias] ERRO: {type(erro).__name__}: {erro}")
+        return
+    print(f"[subcategorias] classificados={resumo.classificados} "
+          f"mudaram_categoria={resumo.mudaram_categoria} "
+          f"tokens={resumo.tokens_entrada}/{resumo.tokens_saida}")
+    for erro in resumo.erros:
+        print(f"  ERRO: {erro}")
 
 
 if __name__ == "__main__":

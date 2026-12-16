@@ -117,6 +117,17 @@ novo no mesmo utilizador do sistema e substitui-se o secret.
 - **Calendário com pontos:** no botão "Datas", os dias com eventos guardados têm um
   ponto amarelo. Um toque escolhe um dia; dois toques, um intervalo.
 
+## 4d. Subcategorias (versão 1.1)
+
+Ao escolher uma só categoria, aparece por baixo a linha das subcategorias que têm
+eventos no período (ex.: Música → Rock, Fado, Jazz/Blues…). A lista está em
+`scraper/subcategorias.py` e `src/subcategorias.py` (iguais; muda as duas). Os códigos
+(ex.: `rock`) nunca mudam: servirão de tópico às notificações das subcategorias
+favoritas. No fim de cada recolha, `scraper/classificar.py` classifica os eventos sem
+subcategoria: desporto pela modalidade do título; o resto com o Claude Haiku (lotes de
+40; sem pistas = "Outros"). O stand-up que estava em "Outro" passa para Teatro.
+Para classificar tudo de uma vez: Actions → Scraper → Run workflow com `subcategorias`.
+
 ## 5. Versão em inglês
 
 A interface tem português e inglês; os eventos ficam sempre na língua original.
