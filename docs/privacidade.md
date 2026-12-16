@@ -37,6 +37,9 @@ agregadas às salas e promotores. Não é possível saber quem carregou em quê.
 - **Favoritos:** os eventos que marcas com o coração ficam guardados apenas no teu
   telemóvel ou browser. Nunca são enviados para nós.
 - **Cópia da agenda:** a app guarda a última lista de eventos para abrir mais depressa.
+- **Spots e lembretes:** os locais que segues e os lembretes dos eventos guardados (na
+  app) também ficam só no telemóvel. Os lembretes são agendados pelo próprio telemóvel:
+  não passam por nenhum servidor nosso. Podes desligá-los no ecrã Sobre.
 
 Tudo isto desaparece se desinstalares a app ou limpares os dados do browser.
 

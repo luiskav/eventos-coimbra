@@ -39,6 +39,9 @@ promoters. It is not possible to know who tapped what.
   browser. They are never sent to us.
 - **Language:** the language you choose (Portuguese or English).
 - **Copy of the guide:** the app keeps the latest list of events so it opens faster.
+- **Spots and reminders:** the places you follow and the reminders for your saved events
+  (in the app) also stay on your phone only. Reminders are scheduled by the phone itself
+  and never go through our servers. You can turn them off in the About screen.
 
 All of this disappears if you uninstall the app or clear your browser data.
 

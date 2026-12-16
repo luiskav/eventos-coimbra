@@ -1,6 +1,6 @@
 [project]
 name = "eventos-coimbra"
-version = "1.0.0"  # versão mostrada na Play Store; manter igual a "versao" em src/conf/config.json
+version = "1.1.0"  # versão mostrada na Play Store; manter igual a "versao" em src/conf/config.json
 description = "Agenda de eventos e acontecimentos de Coimbra"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -38,8 +38,18 @@ path = "src"
 # outro identificador = outra app na loja.
 bundle_id = "net.myowncity.app"
 
+# Extensão das notificações (lembretes dos favoritos, versão 1.1). Só na app: o site
+# não a usa e continua só com flet e certifi.
+dependencies = ["flet-notifications==1.1.2"]
+# Ícone pequeno das notificações (silhueta branca do bloco com o C), em
+# android/res/drawable-*/ic_stat_myowncity.png
+res_dir = "android/res"
+
 [tool.flet.android.permission]
 "android.permission.INTERNET" = true
+# os lembretes usam o modo inexato (podem chegar uns minutos depois): não é preciso
+# SCHEDULE_EXACT_ALARM. POST_NOTIFICATIONS, VIBRATE e RECEIVE_BOOT_COMPLETED são
+# acrescentados pela própria extensão.
 
 [tool.ruff]
 line-length = 100

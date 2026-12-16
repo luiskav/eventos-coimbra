@@ -46,6 +46,17 @@ def construir(app) -> ft.Control:
                         on_click=lambda e: app.pedir_partilha_app(), principal=True),
         ], alignment=ft.MainAxisAlignment.CENTER))
 
+    if getattr(app, "notificacoes", None) is not None:  # só na app (Android)
+        itens.append(_cartao(cfg, [ft.Row([
+            ft.Icon(ft.Icons.NOTIFICATIONS_ACTIVE_OUTLINED, size=20, color=cfg.cor_destaque),
+            ft.Column([
+                ft.Text(t("lembretes_titulo"), size=15, color=cfg.cor_texto),
+                theme.secundario(cfg, t("lembretes_ajuda"), 13),
+            ], spacing=2, expand=True),
+            ft.Switch(value=app.lembretes_ligados, active_color=cfg.cor_destaque,
+                      on_change=lambda e: app.pedir_mudar_lembretes(bool(e.control.value))),
+        ], spacing=12)]))
+
     ligacoes: list[ft.Control] = []
     # formulário, se existir; senão, email
     if cfg.ativo("sugerir") and (cfg.url_sugerir or cfg.contacto):

@@ -16,6 +16,7 @@ import i18n
 import remoto
 import theme
 from i18n import t
+from views.calendario import Calendario
 from views.componentes import (
     cabecalho_dia,
     cartao_esqueleto,
@@ -81,18 +82,9 @@ class EcraAgenda:
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             padding=ft.Padding.symmetric(horizontal=4, vertical=2),
         )
-        # Escolha de datas no calendário (período "datas")
-        hoje = app.agora().date()
-        self.calendario = ft.DateRangePicker(
-            first_date=datetime(hoje.year, hoje.month, hoje.day),
-            last_date=datetime(hoje.year + 1, hoje.month, hoje.day),
-            help_text=t("calendario_ajuda"),
-            save_text=t("calendario_ok"),
-            cancel_text=t("calendario_cancelar"),
-            field_start_label_text=t("calendario_inicio"),
-            field_end_label_text=t("calendario_fim"),
-            on_change=self._ao_escolher_datas,
-        )
+        # Escolha de datas no calendário (período "datas"), com pontos nos dias dos
+        # eventos guardados (backlog #13)
+        self.calendario = Calendario(app, self.escolher_datas)
         self.linha_periodos = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
         self.linha_categorias = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
         # Língua (PT | EN), no canto superior direito, com o desenho das pílulas
@@ -162,13 +154,7 @@ class EcraAgenda:
         self.atualizar(redesenhar=True)
 
     def _abrir_calendario(self, e=None):
-        self.app.page.show_dialog(self.calendario)
-
-    def _ao_escolher_datas(self, e):
-        inicio, fim = self.calendario.start_value, self.calendario.end_value
-        if not inicio:
-            return
-        self.escolher_datas(_dia(inicio), _dia(fim or inicio))
+        self.calendario.abrir(self.datas if self.periodo == "datas" else None)
 
     def escolher_datas(self, inicio: date, fim: date):
         self.datas = (inicio, max(inicio, fim))
@@ -364,7 +350,3 @@ def _faixa(cfg, icone, texto: str, link: str = "") -> ft.Control:
         ink=bool(link),
     )
 
-
-def _dia(valor) -> date:
-    """O calendário devolve datetime (às vezes com fuso); só interessa o dia."""
-    return valor.date() if isinstance(valor, datetime) else valor

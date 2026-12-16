@@ -109,6 +109,19 @@ TEXTOS: dict[str, dict[str, str]] = {
         "spots_vazio": ("Ainda não tens spots.\nAbre um evento e toca em «Seguir spot» no "
                         "local, ou escolhe um dos sugeridos aqui em baixo."),
         "spot_eventos": "{n} eventos para vir", "spot_sem_eventos": "Sem eventos para já",
+        "spot_novos": "{n} novos", "spot_novo": "1 novo",
+        # lembretes dos favoritos (notificações, só na app)
+        "lembrete_amanha": "Amanhã às {hora}", "lembrete_amanha_sem_hora": "Amanhã",
+        "lembrete_hoje": "Hoje às {hora}", "lembrete_hoje_sem_hora": "Hoje",
+        "lembrete_comeca_sem_hora": "Começa amanhã",
+        "lembrete_termina_sem_hora": "Termina amanhã",
+        "lembretes_titulo": "Lembretes dos favoritos",
+        "lembretes_ajuda": ("Na véspera às 19:00 e 3 h antes de cada evento que guardares. "
+                            "Exposições e feiras: no início e na véspera de terminarem."),
+        "lembretes_negados": ("Sem autorização para notificações: ativa-as nas definições "
+                              "do telemóvel para receberes os lembretes."),
+        "lembretes_canal": "Lembretes dos favoritos",
+        "lembretes_canal_desc": "Avisos antes dos eventos que guardaste",
         "seguir_spot": "Seguir spot", "a_seguir_spot": "A seguir",
         "deixar_spot": "Deixar de seguir",
         "spot_guardado": "{nome} está nos teus spots",
@@ -181,6 +194,19 @@ TEXTOS: dict[str, dict[str, str]] = {
         "spots_vazio": ("You don't have any spots yet.\nOpen an event and tap «Follow spot» "
                         "on the venue, or pick one of the suggestions below."),
         "spot_eventos": "{n} upcoming events", "spot_sem_eventos": "No events for now",
+        "spot_novos": "{n} new", "spot_novo": "1 new",
+        "lembrete_amanha": "Tomorrow at {hora}", "lembrete_amanha_sem_hora": "Tomorrow",
+        "lembrete_hoje": "Today at {hora}", "lembrete_hoje_sem_hora": "Today",
+        "lembrete_comeca_sem_hora": "Starts tomorrow",
+        "lembrete_termina_sem_hora": "Ends tomorrow",
+        "lembretes_titulo": "Reminders for saved events",
+        "lembretes_ajuda": ("The evening before at 7 pm and 3 hours before each event you "
+                            "save. Exhibitions and fairs: when they start and the day "
+                            "before they end."),
+        "lembretes_negados": ("Notifications are not allowed: turn them on in your phone "
+                              "settings to get reminders."),
+        "lembretes_canal": "Reminders for saved events",
+        "lembretes_canal_desc": "Alerts before the events you saved",
         "seguir_spot": "Follow spot", "a_seguir_spot": "Following",
         "deixar_spot": "Unfollow",
         "spot_guardado": "{nome} is now in your spots",
