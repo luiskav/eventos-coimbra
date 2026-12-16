@@ -209,3 +209,23 @@ def test_calendario_cabe_em_telemoveis_estreitos():
                  + 2 * calendario.MARGEM_ECRA)
         assert total <= (largura or 360), largura
     assert calendario.lado_do_dia(1280) == calendario.LADO_MAXIMO
+
+
+def test_abrir_evento_e_guardar_favorito_nao_trocam_a_lista(config):
+    """A vista e a lista do separador são as mesmas: a posição na lista mantém-se."""
+    eventos = [fazer_evento(i, f"Evento {i}", datetime(2026, 12, 20, 21, 0, tzinfo=UTC))
+               for i in range(1, 4)]
+    app, pagina = criar_app(config, eventos)
+    vista, lista = pagina.views[0], app.ecra_agenda.lista
+    app.abrir_evento(eventos[1])
+    assert pagina.views[0] is vista and len(pagina.views) == 2
+    app.fechar_evento()
+    asyncio.run(app.alternar_favorito(eventos[2]))
+    assert pagina.views[0] is vista and app.ecra_agenda.lista is lista
+    app.navegar("/favoritos")
+    favoritos = pagina.views[0]
+    lista_fav = app._listas.get("favoritos")
+    asyncio.run(app.alternar_favorito(eventos[1]))
+    assert pagina.views[0] is favoritos and app._listas["favoritos"] is lista_fav
+    app.navegar("/")
+    assert pagina.views[0] is vista

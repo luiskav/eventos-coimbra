@@ -112,6 +112,10 @@ class App:
         self.lembretes_ligados = True
         self.lembretes_pedido = False
         self.spots_vistos: dict[str, int] = {}  # spot -> maior id de evento já visto
+        # vistas, zonas e listas de cada separador, guardadas para manter a posição
+        self._vistas: dict[str, ft.View] = {}
+        self._areas: dict[str, ft.SafeArea] = {}
+        self._listas: dict[str, ft.ListView] = {}
 
     # ------------------------------------------------------------------
     async def iniciar(self):
@@ -370,6 +374,9 @@ class App:
     # Navegação
     # ------------------------------------------------------------------
     def vista_principal(self) -> ft.View:
+        """A vista do separador escolhido. A vista, a zona do conteúdo e a lista de cada
+        separador são sempre os mesmos objetos (só o conteúdo muda): assim, ao abrir um
+        evento ou guardar um favorito, a lista não volta ao topo."""
         nome = SEPARADORES[self.separador]
         if nome == "agenda":
             conteudo = self.ecra_agenda.controlo
@@ -379,8 +386,19 @@ class App:
             conteudo = ecra_spots.construir(self)
         else:
             conteudo = ecra_sobre.construir(self)
+        if nome != "agenda" and isinstance(conteudo, ft.ListView):
+            lista = self._listas.get(nome)
+            if lista is None:
+                self._listas[nome] = conteudo
+            else:  # a mesma lista, com os cartões novos: mantém a posição
+                lista.controls = conteudo.controls
+                conteudo = lista
 
         cfg = self.config
+        area = self._areas.get(nome)
+        if area is None or area.content is not conteudo:
+            area = ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False)
+            self._areas[nome] = area
         # A barra de baixo vai no corpo do ecrã (e não em `bottom_appbar`): aí o Flet
         # recebe a altura verdadeira da barra do Android (◁ ○ ☰). Dentro de
         # `bottom_appbar` essa altura chegava a 0 e os botões do sistema tapavam a nossa.
@@ -388,16 +406,16 @@ class App:
         corpo: list[ft.Control] = []
         if self.mostra_faixa_app():
             corpo.append(self.faixa_app())
-        corpo += [
-            ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
-            self.barra,
-        ]
-        return ft.View(
-            route=ROTAS[nome],
-            bgcolor=cfg.cor_fundo,
-            controls=[ft.Column(corpo, spacing=0, expand=True)],
-            padding=0,
-        )
+        corpo += [area, self.barra]
+        vista = self._vistas.get(nome)
+        if vista is None:
+            vista = ft.View(route=ROTAS[nome], bgcolor=cfg.cor_fundo,
+                            controls=[ft.Column(corpo, spacing=0, expand=True)], padding=0)
+            self._vistas[nome] = vista
+        else:
+            vista.bgcolor = cfg.cor_fundo
+            vista.controls[0].controls = corpo
+        return vista
 
     # ------------------------------------------------------------------
     # Faixa "Instala a app" (só no site, só em telemóveis Android)
