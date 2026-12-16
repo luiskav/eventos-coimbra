@@ -14,8 +14,10 @@ import flet as ft
 import agenda
 import i18n
 import remoto
+import subcategorias
 import theme
 from i18n import t
+from views.calendario import Calendario
 from views.componentes import (
     cabecalho_dia,
     cartao_esqueleto,
@@ -35,6 +37,8 @@ class EcraAgenda:
         cfg = app.config
         self.periodo = cfg.periodo_inicial if cfg.periodo_inicial in agenda.PERIODOS else "hoje"
         self.categorias: frozenset[str] = frozenset()  # várias ao mesmo tempo (união)
+        # subcategorias (versão 1.1): só aparecem com uma única categoria escolhida
+        self.subcategorias: frozenset[str] = frozenset()
         self.texto = ""
         # filtros de antes da pesquisa (período, categoria, grátis), repostos ao apagar o texto
         self.antes_da_pesquisa: tuple | None = None
@@ -46,6 +50,7 @@ class EcraAgenda:
             self.periodo, self.categorias, self.texto = (anterior.periodo, anterior.categorias,
                                                          anterior.texto)
             self.so_gratis, self.datas = anterior.so_gratis, anterior.datas
+            self.subcategorias = anterior.subcategorias
             self.antes_da_pesquisa = anterior.antes_da_pesquisa
             self.mexido = True
         if not cfg.ativo("gratis"):
@@ -81,20 +86,13 @@ class EcraAgenda:
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             padding=ft.Padding.symmetric(horizontal=4, vertical=2),
         )
-        # Escolha de datas no calendário (período "datas")
-        hoje = app.agora().date()
-        self.calendario = ft.DateRangePicker(
-            first_date=datetime(hoje.year, hoje.month, hoje.day),
-            last_date=datetime(hoje.year + 1, hoje.month, hoje.day),
-            help_text=t("calendario_ajuda"),
-            save_text=t("calendario_ok"),
-            cancel_text=t("calendario_cancelar"),
-            field_start_label_text=t("calendario_inicio"),
-            field_end_label_text=t("calendario_fim"),
-            on_change=self._ao_escolher_datas,
-        )
+        # Escolha de datas no calendário (período "datas"), com pontos nos dias dos
+        # eventos guardados (backlog #13)
+        self.calendario = Calendario(app, self.escolher_datas)
         self.linha_periodos = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
         self.linha_categorias = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8)
+        self.linha_subcategorias = ft.Row(scroll=ft.ScrollMode.HIDDEN, spacing=8,
+                                          visible=False)
         # Língua (PT | EN), no canto superior direito, com o desenho das pílulas
         self.seletor_lingua = ft.Row(spacing=4, tight=True)
         self.linha_topo = ft.Row([ft.Container(self.subtitulo, expand=True),
@@ -104,7 +102,7 @@ class EcraAgenda:
         self.cabecalho = ft.Container(
             content=ft.Column(
                 [self.linha_topo, self.titulo, self.caixa_pesquisa, self.linha_periodos,
-                 self.linha_categorias, self.aviso],
+                 self.linha_categorias, self.linha_subcategorias, self.aviso],
                 spacing=12,
             ),
             padding=ft.Padding.only(left=20, right=20, top=12, bottom=4),
@@ -153,6 +151,7 @@ class EcraAgenda:
 
     def limpar_filtros(self, e=None):
         self.categorias, self.so_gratis, self.periodo = frozenset(), False, "tudo"
+        self.subcategorias = frozenset()
         self._mudou_filtro()
         self.atualizar(redesenhar=True)
 
@@ -162,13 +161,7 @@ class EcraAgenda:
         self.atualizar(redesenhar=True)
 
     def _abrir_calendario(self, e=None):
-        self.app.page.show_dialog(self.calendario)
-
-    def _ao_escolher_datas(self, e):
-        inicio, fim = self.calendario.start_value, self.calendario.end_value
-        if not inicio:
-            return
-        self.escolher_datas(_dia(inicio), _dia(fim or inicio))
+        self.calendario.abrir(self.datas if self.periodo == "datas" else None)
 
     def escolher_datas(self, inicio: date, fim: date):
         self.datas = (inicio, max(inicio, fim))
@@ -187,8 +180,38 @@ class EcraAgenda:
     def _escolher_categoria(self, categoria: str):
         """Liga ou desliga uma categoria; as outras escolhidas mantêm-se (união)."""
         self.categorias = self.categorias ^ {categoria}
+        self.subcategorias = frozenset()  # as subcategorias são de uma categoria só
         self._mudou_filtro()
         self.atualizar(redesenhar=True)
+
+    def _escolher_subcategoria(self, subcategoria: str):
+        self.subcategorias = self.subcategorias ^ {subcategoria}
+        self._mudou_filtro()
+        self.atualizar(redesenhar=True)
+
+    def categoria_unica(self) -> str | None:
+        return next(iter(self.categorias)) if len(self.categorias) == 1 else None
+
+    def subcategorias_disponiveis(self) -> list[tuple[str, str, int]]:
+        """(código, nome, nº de eventos) das subcategorias com eventos no período, pela
+        ordem da lista; "Outros" sempre no fim. Vazio se não houver uma só categoria."""
+        categoria = self.categoria_unica()
+        if categoria is None or categoria not in subcategorias.SUBCATEGORIAS:
+            return []
+        eventos = agenda.filtrar(self.app.eventos, entre=self.intervalo(),
+                                 categoria=categoria, agora=self.app.agora(),
+                                 so_gratis=self.so_gratis)
+        contagem: dict[str, int] = {}
+        for ev in eventos:
+            codigo = ev.subcategoria if subcategorias.valida(categoria, ev.subcategoria) \
+                else subcategorias.OUTROS
+            contagem[codigo] = contagem.get(codigo, 0) + 1
+        lingua = i18n.idioma()
+        resultado = [(c, subcategorias.nome(categoria, c, lingua), contagem[c])
+                     for c in subcategorias.SUBCATEGORIAS[categoria] if contagem.get(c)]
+        # só "Outros" não ajuda a escolher nada: nesse caso não aparece a linha
+        return [] if [c for c, _, _ in resultado] in ([], [subcategorias.OUTROS]) \
+            else resultado
 
     def _alternar_gratis(self, e=None):
         self.so_gratis = not self.so_gratis
@@ -208,6 +231,7 @@ class EcraAgenda:
             texto=self.texto,
             agora=self.app.agora(),
             so_gratis=self.so_gratis,
+            subcategoria=self.subcategorias if self.categoria_unica() else None,
         )
 
     def _desenhar_cabecalho(self):
@@ -244,6 +268,13 @@ class EcraAgenda:
                          icone=theme.icone_categoria(codigo),
                          on_click=lambda e, c=codigo: self._escolher_categoria(c))
             for codigo, rotulo in cfg.categorias_idioma().items()
+        ]
+        disponiveis = self.subcategorias_disponiveis()
+        self.linha_subcategorias.visible = bool(disponiveis)
+        self.linha_subcategorias.controls = [
+            theme.pilula(cfg, rotulo, codigo in self.subcategorias, pequena=True,
+                         on_click=lambda e, c=codigo: self._escolher_subcategoria(c))
+            for codigo, rotulo, _ in disponiveis
         ]
         if self.app.dados.origem == "exemplo":
             self.aviso.content = theme.secundario(
@@ -364,7 +395,3 @@ def _faixa(cfg, icone, texto: str, link: str = "") -> ft.Control:
         ink=bool(link),
     )
 
-
-def _dia(valor) -> date:
-    """O calendário devolve datetime (às vezes com fuso); só interessa o dia."""
-    return valor.date() if isinstance(valor, datetime) else valor

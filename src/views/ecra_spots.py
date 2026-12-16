@@ -10,15 +10,22 @@ from views.componentes import cartao_evento, grelha, mensagem_vazia
 POR_SPOT = 3  # eventos visíveis por spot antes do "Ver mais"
 
 
-def _cabecalho_spot(app, nome: str, total: int) -> ft.Control:
+def _cabecalho_spot(app, nome: str, total: int, novos: int = 0) -> ft.Control:
     cfg = app.config
+    linha: list[ft.Control] = [theme.secundario(cfg, t("spot_eventos", n=total) if total
+                                                else t("spot_sem_eventos"), 13)]
+    if novos:  # eventos que apareceram desde a última visita
+        linha.append(ft.Container(
+            ft.Text(t("spot_novo") if novos == 1 else t("spot_novos", n=novos), size=12,
+                    color=cfg.cor_fundo, weight=ft.FontWeight.W_600),
+            bgcolor=cfg.cor_destaque, border_radius=999,
+            padding=ft.Padding.symmetric(horizontal=8, vertical=1)))
     return ft.Container(
         ft.Row([
             ft.Icon(ft.Icons.PLACE, size=20, color=cfg.cor_destaque),
             ft.Column([
                 theme.destaque(cfg, nome, 17),
-                theme.secundario(cfg, t("spot_eventos", n=total) if total
-                                 else t("spot_sem_eventos"), 13),
+                ft.Row(linha, spacing=8),
             ], spacing=0, expand=True),
             ft.IconButton(ft.Icons.CLOSE, icon_size=18, icon_color=cfg.cor_texto_2,
                           tooltip=t("deixar_spot"),
@@ -59,7 +66,7 @@ def construir(app) -> ft.Control:
         controlos.append(mensagem_vazia(app, t("spots_vazio"), ft.Icons.PLACE_OUTLINED))
     for nome in guardados:
         eventos = spots.eventos_do_spot(app.eventos, nome)
-        controlos.append(_cabecalho_spot(app, nome, len(eventos)))
+        controlos.append(_cabecalho_spot(app, nome, len(eventos), app.novos_no_spot(nome)))
         aberto = nome in app.spots_abertos
         visiveis = eventos if aberto else eventos[:POR_SPOT]
         if visiveis:

@@ -27,6 +27,7 @@ class Evento:
     descricao: str | None = None
     imagem: str | None = None
     permanente: bool = False  # sem data de fim: mostra "fim: N/A"
+    subcategoria: str | None = None  # ex.: "rock", "stand-up" (ver subcategorias.py)
 
     @classmethod
     def de_dict(cls, d: dict) -> "Evento":
@@ -45,6 +46,7 @@ class Evento:
             url=str(d.get("url") or ""),
             imagem=d.get("imagem"),
             permanente=bool(d.get("permanente")),
+            subcategoria=d.get("subcategoria") or None,
         )
 
     def para_dict(self) -> dict:
@@ -54,4 +56,5 @@ class Evento:
             "fim": self.fim.isoformat() if self.fim else None, "local": self.local,
             "categoria": self.categoria, "preco": self.preco, "descricao": self.descricao,
             "url": self.url, "imagem": self.imagem, "permanente": self.permanente,
+            "subcategoria": self.subcategoria,
         }

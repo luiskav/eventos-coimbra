@@ -3,3 +3,4 @@
 flet-cli==1.1.2
 pytest
 ruff
+flet-notifications==1.1.2

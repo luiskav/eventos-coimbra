@@ -13,8 +13,8 @@ from scraper import modalidades, repetidos
 from scraper.models import EventoExtraido
 from scraper.normalize import chave_evento
 
-CAMPOS_EXISTENTES = ("id,chave,titulo,inicio,fim,local,categoria,preco,descricao,imagem,"
-                     "permanente,url,source_id")
+CAMPOS_EXISTENTES = ("id,chave,titulo,inicio,fim,local,categoria,subcategoria,preco,"
+                     "descricao,imagem,permanente,url,source_id")
 
 
 class ErroArmazem(Exception):
@@ -205,6 +205,13 @@ class Armazem:
                     "order": "inicio.asc"},
         ))
         return [linha for linha in resposta.json() if linha.get("url")]
+
+    def atualizar_evento(self, id_evento: int, mudancas: dict) -> None:
+        """PATCH de alguns campos de um evento (ex.: subcategoria)."""
+        self._verificar(self.cliente.patch(
+            "/events", params={"id": f"eq.{int(id_evento)}"}, json=mudancas,
+            headers={"Prefer": "return=minimal"},
+        ))
 
     def definir_imagem(self, id_evento: int, imagem: str) -> None:
         """Só grava se o evento continuar sem imagem (nunca substitui uma existente)."""

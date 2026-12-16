@@ -79,6 +79,7 @@ Regras:
 - Em eventos de desporto, preenche sempre "modalidade" quando houver pistas.
 - Usa "gastronomia" para provas de vinho, jantares temáticos ou vínicos, festivais e
   mostras gastronómicas, mercados de produtores e oficinas de culinária.
+- Usa "teatro" para stand-up e comédia (e não "outro").
 - Os links aparecem no texto como [link: URL] e as imagens como [imagem: URL].
 {nota}
 Texto da página:

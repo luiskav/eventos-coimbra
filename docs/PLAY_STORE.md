@@ -229,6 +229,27 @@ fechar a app; Mapa, Calendário, Partilhar e "Ver na fonte" abrem; inglês; modo
 3. Play Console → Produção (ou teste interno primeiro) → Criar nova versão → carregar.
 4. Para avisar quem tem versões antigas: `versao_minima` na configuração remota.
 
+### Versão 1.1.0 (lembretes, spots com "novos", calendário com pontos)
+
+- **Notificações:** a app usa a extensão oficial `flet-notifications` (só na app; está em
+  `[tool.flet.android] dependencies`, o site não a usa). O ícone pequeno das
+  notificações é `android/res/drawable-*/ic_stat_myowncity.png` (`res_dir`).
+  Os lembretes são locais (agendados pelo telemóvel) e inexatos (podem chegar uns
+  minutos depois): não é preciso a permissão de alarmes exatos.
+- **Data safety:** não muda (nada sai do telemóvel). A política de privacidade já refere
+  os lembretes.
+- **Testar no teste interno antes de produção:**
+  1. Guardar um evento de amanhã → aparece "Permitir notificações?" → Permitir.
+  2. Sobre → "Lembretes dos favoritos" ligado.
+  3. Para ver um lembrete sem esperar: guardar um evento que comece daqui a 3 h e
+     poucos minutos (o lembrete "Hoje às …" chega por volta de 3 h antes, com alguns
+     minutos de atraso possível).
+  4. Tocar na notificação → abre o evento.
+  5. Desligar o interruptor → os lembretes saem (Definições do Android → Apps → My Own
+     City → Notificações mostra o canal "Lembretes dos favoritos").
+- **Ficha da loja (opcional):** acrescentar "Lembretes dos eventos que guardas" à
+  descrição e "Reminders for the events you save" à versão inglesa.
+
 ## Ecrã de arranque (Android)
 
 Ao abrir, a app passa por três ecrãs, todos com fundo preto `#0A0A0A`:

@@ -18,13 +18,15 @@ import asyncio
 import json
 import sys
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 
 import flet as ft
 
 import agenda
 import i18n
+import lembretes
 import remoto
+import spots
 from config import Config, carregar_config
 from data import CacheEventos, FonteDados
 from favoritos import Favoritos
@@ -57,6 +59,13 @@ MARGEM_ANDROID_PADRAO = 48
 # Faixa "Instala a app" no site, só em telemóveis Android. Depois de fechada no ✕,
 # não volta a aparecer nesse browser durante 30 dias.
 CHAVE_FAIXA_APP = "faixa_app_fechada_em"
+# Lembretes dos favoritos (versão 1.1, ver lembretes.py): ligados por omissão; o pedido de
+# autorização do Android 13+ só aparece quando se guarda o primeiro evento.
+CHAVE_LEMBRETES = "eventos.lembretes"
+CHAVE_LEMBRETES_PEDIDO = "eventos.lembretes_pedido"
+CHAVE_LEMBRETES_PLANO = "eventos.lembretes_plano"
+# Spots: o maior id de evento já visto em cada spot, para mostrar "3 novos"
+CHAVE_SPOTS_VISTOS = "eventos.spots_vistos"
 FAIXA_APP_PAUSA_S = 30 * 24 * 3600
 
 
@@ -99,6 +108,14 @@ class App:
         self.ecra_agenda: EcraAgenda | None = None
         self.metricas = Metricas(self.config)  # A1: contadores anónimos por evento
         self.atualizado_em: float | None = None  # time.monotonic() da última leitura da rede
+        self.notificacoes = None  # serviço de notificações (só na app, ver preparar_lembretes)
+        self.lembretes_ligados = True
+        self.lembretes_pedido = False
+        self.spots_vistos: dict[str, int] = {}  # spot -> maior id de evento já visto
+        # vistas, zonas e listas de cada separador, guardadas para manter a posição
+        self._vistas: dict[str, ft.View] = {}
+        self._areas: dict[str, ft.SafeArea] = {}
+        self._listas: dict[str, ft.ListView] = {}
 
     # ------------------------------------------------------------------
     async def iniciar(self):
@@ -147,6 +164,8 @@ class App:
 
         await self.favoritos.carregar()  # FASE 4
         await self.spots.carregar()
+        await self.carregar_spots_vistos()
+        await self.preparar_lembretes()
         guardados = await self.cache.ler()
         if guardados:
             self.eventos = guardados
@@ -205,6 +224,7 @@ class App:
         self._aplicar_locale()
         self.ecra_agenda = EcraAgenda(self, anterior=self.ecra_agenda)
         self.mostrar()
+        await self.sincronizar_lembretes()  # os textos dos lembretes mudam de língua
 
     # ------------------------------------------------------------------
     # Configuração remota (textos, categorias, aviso... sem nova versão da app)
@@ -337,6 +357,10 @@ class App:
         self.a_carregar = False
         self.atualizado_em = time.monotonic()
         self.ecra_agenda.atualizar()
+        self._agendar(self.sincronizar_lembretes)  # horas ou locais podem ter mudado
+        sem_referencia = [n for n in self.spots.nomes if n not in self.spots_vistos]
+        if sem_referencia:  # spots seguidos antes da versão 1.1: começam sem "novos"
+            self._agendar(self.marcar_spots_vistos, sem_referencia)
         if self.rota_pendente:
             rota, self.rota_pendente = self.rota_pendente, None
             self.aplicar_rota(rota)
@@ -350,6 +374,9 @@ class App:
     # Navegação
     # ------------------------------------------------------------------
     def vista_principal(self) -> ft.View:
+        """A vista do separador escolhido. A vista, a zona do conteúdo e a lista de cada
+        separador são sempre os mesmos objetos (só o conteúdo muda): assim, ao abrir um
+        evento ou guardar um favorito, a lista não volta ao topo."""
         nome = SEPARADORES[self.separador]
         if nome == "agenda":
             conteudo = self.ecra_agenda.controlo
@@ -359,8 +386,19 @@ class App:
             conteudo = ecra_spots.construir(self)
         else:
             conteudo = ecra_sobre.construir(self)
+        if nome != "agenda" and isinstance(conteudo, ft.ListView):
+            lista = self._listas.get(nome)
+            if lista is None:
+                self._listas[nome] = conteudo
+            else:  # a mesma lista, com os cartões novos: mantém a posição
+                lista.controls = conteudo.controls
+                conteudo = lista
 
         cfg = self.config
+        area = self._areas.get(nome)
+        if area is None or area.content is not conteudo:
+            area = ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False)
+            self._areas[nome] = area
         # A barra de baixo vai no corpo do ecrã (e não em `bottom_appbar`): aí o Flet
         # recebe a altura verdadeira da barra do Android (◁ ○ ☰). Dentro de
         # `bottom_appbar` essa altura chegava a 0 e os botões do sistema tapavam a nossa.
@@ -368,16 +406,16 @@ class App:
         corpo: list[ft.Control] = []
         if self.mostra_faixa_app():
             corpo.append(self.faixa_app())
-        corpo += [
-            ft.SafeArea(content=conteudo, expand=True, avoid_intrusions_bottom=False),
-            self.barra,
-        ]
-        return ft.View(
-            route=ROTAS[nome],
-            bgcolor=cfg.cor_fundo,
-            controls=[ft.Column(corpo, spacing=0, expand=True)],
-            padding=0,
-        )
+        corpo += [area, self.barra]
+        vista = self._vistas.get(nome)
+        if vista is None:
+            vista = ft.View(route=ROTAS[nome], bgcolor=cfg.cor_fundo,
+                            controls=[ft.Column(corpo, spacing=0, expand=True)], padding=0)
+            self._vistas[nome] = vista
+        else:
+            vista.bgcolor = cfg.cor_fundo
+            vista.controls[0].controls = corpo
+        return vista
 
     # ------------------------------------------------------------------
     # Faixa "Instala a app" (só no site, só em telemóveis Android)
@@ -444,13 +482,20 @@ class App:
         sobre o amarelo das pílulas; os textos ficam sempre centrados."""
         cfg = self.config
         itens = []
+        novos_spots = self.ha_novos_nos_spots()
         for indice, (icone, icone_escolhido, chave) in enumerate(ICONES_BARRA):
             escolhido = indice == self.separador
+            simbolo: ft.Control = ft.Icon(icone_escolhido if escolhido else icone, size=24,
+                                          color=cfg.cor_fundo if escolhido else cfg.cor_texto_2)
+            if chave == "nav_spots" and novos_spots and not escolhido:
+                # ponto amarelo: há eventos novos nos spots que segues
+                simbolo = ft.Stack([simbolo, ft.Container(
+                    width=9, height=9, bgcolor=cfg.cor_destaque, border_radius=5,
+                    right=0, top=0)], width=28, height=26)
             itens.append(ft.Container(
                 content=ft.Column([
                     ft.Container(
-                        ft.Icon(icone_escolhido if escolhido else icone, size=24,
-                                color=cfg.cor_fundo if escolhido else cfg.cor_texto_2),
+                        simbolo,
                         bgcolor=cfg.cor_destaque if escolhido else None,
                         border_radius=16, width=60, height=32,
                         alignment=ft.Alignment.CENTER,
@@ -501,6 +546,7 @@ class App:
     def aplicar_rota(self, rota: str):
         """Mostra o ecrã de um endereço. Não muda o endereço (ver navegar)."""
         partes = [p for p in (rota or "/").split("?")[0].strip("/").split("/") if p]
+        estava_nos_spots = self.evento_aberto is None and SEPARADORES[self.separador] == "spots"
         self.evento_aberto = None
         if len(partes) == 2 and partes[0] == "evento" and partes[1].isdigit():
             evento_id = int(partes[1])
@@ -520,6 +566,9 @@ class App:
             self.separador = SEPARADORES.index(partes[0])
         else:
             self.separador = 0
+        if estava_nos_spots and SEPARADORES[self.separador] != "spots":
+            # saiu dos spots depois de ver os "novos": passam a vistos
+            self._agendar(self.marcar_spots_vistos)
         self.mostrar()
 
     def navegar(self, rota: str):
@@ -591,6 +640,136 @@ class App:
             pass
 
     # ------------------------------------------------------------------
+    # Lembretes dos favoritos (versão 1.1): notificações locais, só na app
+    # ------------------------------------------------------------------
+    def lembretes_disponiveis(self) -> bool:
+        return self.e_android()
+
+    async def _ler_preferencia(self, chave: str, padrao):
+        try:
+            valor = await self.armazenamento.get(chave)
+        except Exception:
+            return padrao
+        return padrao if valor is None else valor
+
+    async def _guardar_preferencia(self, chave: str, valor) -> None:
+        try:
+            await self.armazenamento.set(chave, valor)
+        except Exception:
+            pass
+
+    async def preparar_lembretes(self):
+        """Cria o serviço de notificações (só na app Android). Não pede nada ao utilizador."""
+        if not self.lembretes_disponiveis():
+            return
+        try:
+            import flet_notifications as ftn
+        except ImportError:  # app gerada sem a extensão
+            return
+        self._ftn = ftn
+        self.notificacoes = ftn.Notifications(android_default_icon=lembretes.ICONE_ANDROID,
+                                              on_tap=self._ao_tocar_notificacao)
+        self.lembretes_ligados = await self._ler_preferencia(CHAVE_LEMBRETES, True) is True
+        self.lembretes_pedido = await self._ler_preferencia(CHAVE_LEMBRETES_PEDIDO,
+                                                            False) is True
+
+    def _ao_tocar_notificacao(self, e):
+        rota = getattr(e, "payload", None) or ""
+        if rota.startswith("/evento/"):
+            self.navegar(rota)
+
+    async def pedir_autorizacao_lembretes(self) -> bool:
+        """O pedido do Android 13+ ("Permitir notificações?"), feito uma vez só."""
+        if self.notificacoes is None or not self.lembretes_ligados:
+            return False
+        self.lembretes_pedido = True
+        await self._guardar_preferencia(CHAVE_LEMBRETES_PEDIDO, True)
+        try:
+            autorizado = await self.notificacoes.request_permissions()
+        except Exception:
+            return False
+        if not autorizado:
+            self._avisar(t("lembretes_negados"))
+        return bool(autorizado)
+
+    def pedir_mudar_lembretes(self, ligados: bool):
+        self._agendar(self.mudar_lembretes, ligados)
+
+    async def mudar_lembretes(self, ligados: bool):
+        """Interruptor do Sobre. Ao ligar, volta a pedir autorização se for preciso."""
+        self.lembretes_ligados = ligados
+        await self._guardar_preferencia(CHAVE_LEMBRETES, ligados)
+        if ligados and self.notificacoes is not None:
+            self.lembretes_pedido = True
+            await self._guardar_preferencia(CHAVE_LEMBRETES_PEDIDO, True)
+            try:
+                if not await self.notificacoes.request_permissions():
+                    self._avisar(t("lembretes_negados"))
+            except Exception:
+                pass
+        await self.sincronizar_lembretes()
+        self.mostrar()
+
+    async def sincronizar_lembretes(self):
+        """Põe as notificações agendadas no telemóvel iguais ao plano (lembretes.planear).
+        Só mexe quando o plano mudou, para não reagendar tudo a cada arranque."""
+        if self.notificacoes is None:
+            return
+        plano = (lembretes.planear(self.eventos, self.favoritos.ids, datetime.now(UTC))
+                 if self.lembretes_ligados else [])
+        assinatura = lembretes.assinatura(plano)
+        ftn = self._ftn
+        try:
+            guardada = await self._ler_preferencia(CHAVE_LEMBRETES_PLANO, None)
+            pendentes = {p.id for p in await self.notificacoes.get_pending()}
+            if assinatura == guardada and pendentes == {lembrete.id for lembrete in plano}:
+                return
+            await self.notificacoes.cancel_all_pending()
+            opcoes = ftn.NotificationOptions(android=ftn.AndroidOptions(
+                channel=ftn.NotificationChannel(id=lembretes.CANAL,
+                                                name=t("lembretes_canal"),
+                                                description=t("lembretes_canal_desc"))))
+            for lembrete in plano:
+                await self.notificacoes.schedule(
+                    lembrete.id, when=lembrete.quando, title=lembrete.titulo,
+                    body=lembrete.texto, payload=lembrete.rota, options=opcoes)
+            await self._guardar_preferencia(CHAVE_LEMBRETES_PLANO, assinatura)
+        except Exception as erro:  # nunca deixa um lembrete estragar a app
+            print(f"Lembretes: {erro}")
+
+    # ------------------------------------------------------------------
+    # Spots: "3 novos" desde a última visita (versão 1.1, fase 1b)
+    # ------------------------------------------------------------------
+    async def carregar_spots_vistos(self):
+        valor = await self._ler_preferencia(CHAVE_SPOTS_VISTOS, None)
+        try:
+            dados = json.loads(valor) if valor else {}
+            self.spots_vistos = {str(k): int(v) for k, v in dados.items()}
+        except (TypeError, ValueError):
+            self.spots_vistos = {}
+
+    def novos_no_spot(self, nome: str) -> int:
+        """Eventos do spot que apareceram depois da última visita (ids maiores)."""
+        visto = self.spots_vistos.get(nome)
+        if visto is None:
+            return 0
+        return sum(1 for ev in spots.eventos_do_spot(self.eventos, nome) if ev.id > visto)
+
+    def ha_novos_nos_spots(self) -> bool:
+        return any(self.novos_no_spot(nome) for nome in self.spots.nomes)
+
+    async def marcar_spots_vistos(self, nomes=None):
+        """Guarda o maior id de evento de cada spot (fica tudo visto)."""
+        if not self.eventos or self.a_carregar:
+            return
+        for nome in (nomes if nomes is not None else self.spots.nomes):
+            ids = [ev.id for ev in spots.eventos_do_spot(self.eventos, nome)]
+            self.spots_vistos[nome] = max(ids, default=max(ev.id for ev in self.eventos))
+        self.spots_vistos = {k: v for k, v in self.spots_vistos.items()
+                             if k in self.spots.nomes}
+        await self._guardar_preferencia(CHAVE_SPOTS_VISTOS, json.dumps(self.spots_vistos))
+
+    # ------------------------------------------------------------------
     # FASE 4: ações assíncronas (favoritos e partilha)
     # ------------------------------------------------------------------
     def _agendar(self, funcao, *args):
@@ -605,12 +784,17 @@ class App:
             await self.contar_ja(evento, "favorito")
         self.ecra_agenda.atualizar()
         self.mostrar()
+        if self.favoritos.contem(evento.id) and not self.lembretes_pedido:
+            await self.pedir_autorizacao_lembretes()
+        await self.sincronizar_lembretes()
 
     def pedir_alternar_spot(self, nome: str):
         self._agendar(self.alternar_spot, nome)
 
     async def alternar_spot(self, nome: str):
         guardado = await self.spots.alternar(nome)
+        if guardado:  # um spot novo começa sem "novos": conta só o que aparecer depois
+            await self.marcar_spots_vistos([nome])
         self._avisar(t("spot_guardado" if guardado else "spot_retirado",
                        nome=nome.split(",")[0].strip()))
         self.mostrar()

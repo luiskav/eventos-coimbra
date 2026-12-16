@@ -112,12 +112,16 @@ def pilula(config: Config, texto: str, selecionada: bool, on_click=None,
     )
 
 
-def etiqueta_categoria(config: Config, codigo: str) -> ft.Container:
+def etiqueta_categoria(config: Config, codigo: str, subcategoria: str = "") -> ft.Container:
+    """subcategoria: o nome já traduzido (ex.: "Rock"), aparece como "Música · Rock"."""
     cor = config.cor_categoria(codigo)
+    rotulo = config.rotulo_categoria(codigo)
+    if subcategoria:
+        rotulo = f"{rotulo} · {subcategoria}"
     return ft.Container(
         content=ft.Row(
             [ft.Icon(icone_categoria(codigo), size=14, color=cor),
-             ft.Text(config.rotulo_categoria(codigo), size=12,
+             ft.Text(rotulo, size=12,
                      font_family=config.fonte_destaque, color=cor)],
             spacing=4, tight=True,
         ),

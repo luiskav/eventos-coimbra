@@ -114,6 +114,7 @@ def filtrar(
     agora: datetime | None = None,
     entre: tuple[datetime, datetime] | None = None,
     so_gratis: bool = False,
+    subcategoria: Iterable[str] | None = None,
 ) -> list[Evento]:
     """entre = (início, fim exclusivo) em hora local; tem prioridade sobre o período.
     categoria = uma ou várias: o evento entra se for de qualquer uma delas (união).
@@ -128,6 +129,9 @@ def filtrar(
     escolhidas = _categorias(categoria)
     if escolhidas:  # união: basta o evento ser de uma das categorias escolhidas
         resultado = [e for e in resultado if e.categoria in escolhidas]
+    subs = set(subcategoria or ())
+    if subs:  # subcategorias (só com uma categoria escolhida): união, como as categorias
+        resultado = [e for e in resultado if (e.subcategoria or "outros") in subs]
     if so_gratis:
         resultado = [e for e in resultado if e_gratis(e)]
     palavras = normalizar(texto).split()

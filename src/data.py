@@ -18,7 +18,8 @@ from urllib.parse import urlencode
 from config import PASTA_CONF, Config
 from models import Evento
 
-CAMPOS = "id,titulo,inicio,fim,local,categoria,preco,descricao,url,imagem,permanente"
+CAMPOS = ("id,titulo,inicio,fim,local,categoria,subcategoria,preco,descricao,url,imagem,"
+          "permanente")
 LIMITE = 1000  # máximo que o Supabase devolve num pedido
 
 

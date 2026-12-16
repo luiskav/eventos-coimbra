@@ -4,7 +4,9 @@ novo aspeto no bloco G, passo 28)."""
 import flet as ft
 
 import agenda
+import i18n
 import spots
+import subcategorias
 import theme
 from i18n import t
 from models import Evento
@@ -57,7 +59,7 @@ def construir(app, evento: Evento) -> ft.View:
         border_radius=theme.RAIO_CARTAO, clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
     )]))
     conteudo += [
-        theme.etiqueta_categoria(cfg, evento.categoria),
+        theme.etiqueta_categoria(cfg, evento.categoria, _subcategoria(evento)),
         theme.titulo(cfg, evento.titulo, 28, selectable=True),
         _linha(app, ft.Icons.CALENDAR_TODAY, agenda.quando(evento, hoje)),
         _linha(app, ft.Icons.PLACE, evento.local),
@@ -124,3 +126,11 @@ def construir(app, evento: Evento) -> ft.View:
                 # + a barra do sistema do Android, para o "Partilhar" não ficar por baixo dela
         padding=ft.Padding.only(left=20, right=20, bottom=24 + app.margem_sistema_baixo()),
     )
+
+
+def _subcategoria(evento) -> str:
+    """Nome da subcategoria para a etiqueta; "Outros" não acrescenta nada."""
+    sub = evento.subcategoria
+    if not subcategorias.valida(evento.categoria, sub) or sub == subcategorias.OUTROS:
+        return ""
+    return subcategorias.nome(evento.categoria, sub, i18n.idioma())
