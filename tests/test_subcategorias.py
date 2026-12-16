@@ -134,3 +134,12 @@ def test_stand_up_em_musica_tambem_vai_para_teatro():
     classificar.classificar(armazem, claude)
     assert armazem.mudancas == {8: {"subcategoria": "stand-up", "categoria": "teatro"},
                                 9: {"subcategoria": "outros"}}
+
+
+def test_regras_fixas_do_luis():
+    assert classificar.pela_regra({"categoria": "musica", "titulo": "QuebraJazz: Orquestra X",
+                                   "local": "Quinta das Lágrimas"}) == "jazz-blues"
+    assert classificar.pela_regra({"categoria": "musica", "titulo": "Matinée – Veludo",
+                                   "local": "Casa das Artes Bissaya Barreto"}) == "eletronica"
+    assert classificar.pela_regra({"categoria": "musica", "titulo": "Matinée – Veludo",
+                                   "local": "Salão Brazil"}) is None

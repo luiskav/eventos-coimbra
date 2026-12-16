@@ -17,6 +17,15 @@ from dataclasses import dataclass, field
 
 from scraper import modalidades, subcategorias
 from scraper.extract import MODELO, novo_cliente
+from scraper.normalize import normalizar
+
+# Regras fixas, decididas pelo Luis (16 dez 2026): valem antes do Claude.
+# (categoria, palavra no título, palavra no local, subcategoria); palavras sem acentos
+REGRAS: list[tuple[str, str, str, str]] = [
+    ("musica", "quebrajazz", "", "jazz-blues"),          # festival QuebraJazz: tudo jazz
+    ("musica", "matinee", "bissaya", "eletronica"),       # Matinées da Casa das Artes
+    ("musica", "matine", "casa das artes", "eletronica"),
+]
 
 LOTE = 40
 MAX_POR_EXECUCAO = 600  # chega para a base toda; o resto fica para a próxima
@@ -82,6 +91,15 @@ def precisa(evento: dict) -> bool:
     return not subcategorias.valida(categoria, evento.get("subcategoria"))
 
 
+def pela_regra(evento: dict) -> str | None:
+    titulo = normalizar(evento.get("titulo") or "")
+    local = normalizar(evento.get("local") or "")
+    for categoria, no_titulo, no_local, sub in REGRAS:
+        if evento.get("categoria") == categoria and no_titulo in titulo and no_local in local:
+            return sub
+    return None
+
+
 def do_desporto(evento: dict) -> str:
     modalidade = modalidades.detetar(evento.get("titulo")) or \
         modalidades.detetar(evento.get("descricao"))
@@ -137,7 +155,9 @@ def classificar(armazem, cliente=None, maximo: int = MAX_POR_EXECUCAO) -> Resumo
     for ev in pendentes:
         if ev["categoria"] == "desporto":
             novos[ev["id"]] = ("desporto", do_desporto(ev))
-    outros = [ev for ev in pendentes if ev["categoria"] != "desporto"]
+        elif (sub := pela_regra(ev)) is not None:
+            novos[ev["id"]] = (ev["categoria"], sub)
+    outros = [ev for ev in pendentes if ev["id"] not in novos]
     for i in range(0, len(outros), LOTE):
         lote = outros[i:i + LOTE]
         try:
