@@ -35,4 +35,4 @@ def test_configs_iguais_e_com_marca():
     b = json.loads((RAIZ / "temas/coimbra/config.json").read_text(encoding="utf-8"))
     assert a == b
     assert a["marca"] == "Cidral Solutions"
-    assert a["responsavel"] == "Sampaio Cavaleiro Lda"
+    assert a["responsavel"] == "Sampaio & Cavaleiro, Unipessoal, Lda"
