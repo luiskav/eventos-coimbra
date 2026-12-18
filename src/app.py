@@ -177,6 +177,7 @@ class App:
             await asyncio.sleep(falta)
         self.aplicar_rota(rota_inicial)  # agenda (ou o ecrã do link) com o que já há
         self._ao_mudar_media()  # se o Android continuar a dizer 0, entra a margem padrão
+        await self.pedir_lembretes_no_arranque()
 
         await self.atualizar_da_rede(guardados)
 
@@ -670,20 +671,41 @@ class App:
         self.notificacoes = ftn.Notifications(android_default_icon=lembretes.ICONE_ANDROID,
                                               on_tap=self._ao_tocar_notificacao)
         self.lembretes_ligados = await self._ler_preferencia(CHAVE_LEMBRETES, True) is True
-        self.lembretes_pedido = await self._ler_preferencia(CHAVE_LEMBRETES_PEDIDO,
-                                                            False) is True
+        # guarda a versão em que se pediu: cada versão nova volta a pedir uma vez, se
+        # o Android não tiver as notificações ativas (uma atualização pode repô-las)
+        pedido = await self._ler_preferencia(CHAVE_LEMBRETES_PEDIDO, "")
+        self.lembretes_pedido = bool(pedido) and pedido == self.config_base.versao
 
     def _ao_tocar_notificacao(self, e):
         rota = getattr(e, "payload", None) or ""
         if rota.startswith("/evento/"):
             self.navegar(rota)
 
+    async def _marcar_pedido_lembretes(self):
+        self.lembretes_pedido = True
+        await self._guardar_preferencia(CHAVE_LEMBRETES_PEDIDO,
+                                        self.config_base.versao or "sim")
+
+    async def pedir_lembretes_no_arranque(self):
+        """Primeira abertura (e primeira abertura de cada versão nova): pede logo
+        autorização, a não ser que o Android já tenha as notificações ativas."""
+        if self.notificacoes is None or not self.lembretes_ligados or self.lembretes_pedido:
+            return
+        try:
+            if await self.notificacoes.are_notifications_enabled():
+                self.lembretes_pedido = True
+                await self._marcar_pedido_lembretes()
+                return
+        except Exception:
+            pass
+        await self.pedir_autorizacao_lembretes()
+
     async def pedir_autorizacao_lembretes(self) -> bool:
         """O pedido do Android 13+ ("Permitir notificações?"), feito uma vez só."""
         if self.notificacoes is None or not self.lembretes_ligados:
             return False
         self.lembretes_pedido = True
-        await self._guardar_preferencia(CHAVE_LEMBRETES_PEDIDO, True)
+        await self._marcar_pedido_lembretes()
         try:
             autorizado = await self.notificacoes.request_permissions()
         except Exception:
@@ -701,7 +723,7 @@ class App:
         await self._guardar_preferencia(CHAVE_LEMBRETES, ligados)
         if ligados and self.notificacoes is not None:
             self.lembretes_pedido = True
-            await self._guardar_preferencia(CHAVE_LEMBRETES_PEDIDO, True)
+            await self._marcar_pedido_lembretes()
             try:
                 if not await self.notificacoes.request_permissions():
                     self._avisar(t("lembretes_negados"))
@@ -735,7 +757,7 @@ class App:
                     body=lembrete.texto, payload=lembrete.rota, options=opcoes)
             await self._guardar_preferencia(CHAVE_LEMBRETES_PLANO, assinatura)
         except Exception as erro:  # nunca deixa um lembrete estragar a app
-            print(f"Lembretes: {erro}")
+            print(f"Lembretes: {type(erro).__name__}: {erro}")
 
     # ------------------------------------------------------------------
     # Spots: "3 novos" desde a última visita (versão 1.1, fase 1b)

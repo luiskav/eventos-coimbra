@@ -73,6 +73,9 @@ class NotificacoesFalsas:
         self.autorizar = autorizar
         self.cancelamentos = 0
 
+    async def are_notifications_enabled(self):
+        return self.ativas
+
     async def request_permissions(self):
         self.pedidos += 1
         return self.autorizar
@@ -91,6 +94,7 @@ class NotificacoesFalsas:
 def _app_com_notificacoes(config, eventos, autorizar=True):
     app, pagina = criar_app(config, eventos)
     app.notificacoes = NotificacoesFalsas(autorizar)
+    app.notificacoes.ativas = False
     app._ftn = ftn
     return app, pagina
 
@@ -229,3 +233,23 @@ def test_abrir_evento_e_guardar_favorito_nao_trocam_a_lista(config):
     assert pagina.views[0] is favoritos and app._listas["favoritos"] is lista_fav
     app.navegar("/")
     assert pagina.views[0] is vista
+
+
+def test_pede_no_arranque_uma_vez_por_versao(config):
+    ev = fazer_evento(10, "Stone Dead", datetime(2026, 12, 19, 22, 0, tzinfo=UTC))
+    app, _ = _app_com_notificacoes(config, [ev])
+    app.lembretes_pedido = False
+    asyncio.run(app.pedir_lembretes_no_arranque())
+    assert app.notificacoes.pedidos == 1
+    asyncio.run(app.pedir_lembretes_no_arranque())
+    assert app.notificacoes.pedidos == 1
+
+
+def test_nao_pede_no_arranque_se_ja_estiverem_ativas(config):
+    ev = fazer_evento(10, "Stone Dead", datetime(2026, 12, 19, 22, 0, tzinfo=UTC))
+    app, _ = _app_com_notificacoes(config, [ev])
+    app.lembretes_pedido = False
+    app.notificacoes.ativas = True
+    asyncio.run(app.pedir_lembretes_no_arranque())
+    assert app.notificacoes.pedidos == 0
+    assert app.lembretes_pedido is True
