@@ -108,6 +108,7 @@ class App:
         self.ecra_agenda: EcraAgenda | None = None
         self.metricas = Metricas(self.config)  # A1: contadores anónimos por evento
         self.atualizado_em: float | None = None  # time.monotonic() da última leitura da rede
+        self.erro_lembretes = ""  # último erro ao agendar (aparece no teste do Sobre)
         self.notificacoes = None  # serviço de notificações (só na app, ver preparar_lembretes)
         self.lembretes_ligados = True
         self.lembretes_pedido = False
@@ -710,6 +711,38 @@ class App:
         await self.sincronizar_lembretes()
         self.mostrar()
 
+    def pedir_teste_lembretes(self):
+        self._agendar(self.testar_lembretes)
+
+    async def testar_lembretes(self):
+        """Botão do Sobre: mostra já uma notificação e diz o que o telemóvel respondeu
+        (autorização, quantos lembretes estão agendados e o último erro)."""
+        if self.notificacoes is None:
+            return
+        erro = ""
+        autorizado = False
+        try:
+            autorizado = bool(await self.notificacoes.request_permissions())
+            if autorizado:
+                opcoes = self._ftn.NotificationOptions(android=self._ftn.AndroidOptions(
+                    channel=self._ftn.NotificationChannel(
+                        id=lembretes.CANAL, name=t("lembretes_canal"),
+                        description=t("lembretes_canal_desc"))))
+                await self.notificacoes.show(id=1, title=t("lembretes_teste_titulo"),
+                                             body=t("lembretes_teste_texto"), options=opcoes)
+            await self._guardar_preferencia(CHAVE_LEMBRETES_PLANO, None)  # força reagendar
+            await self.sincronizar_lembretes()
+        except Exception as e:
+            erro = f" · {type(e).__name__}: {e}"
+        pendentes = "?"
+        try:
+            pendentes = str(len(await self.notificacoes.get_pending()))
+        except Exception as e:
+            erro = erro or f" · {type(e).__name__}: {e}"
+        erro = erro or (f" · {self.erro_lembretes}" if self.erro_lembretes else "")
+        self._avisar(t("lembretes_diagnostico", autorizado=t("sim" if autorizado else "nao"),
+                       pendentes=pendentes, erro=erro[:200]))
+
     async def sincronizar_lembretes(self):
         """Põe as notificações agendadas no telemóvel iguais ao plano (lembretes.planear).
         Só mexe quando o plano mudou, para não reagendar tudo a cada arranque."""
@@ -735,7 +768,10 @@ class App:
                     body=lembrete.texto, payload=lembrete.rota, options=opcoes)
             await self._guardar_preferencia(CHAVE_LEMBRETES_PLANO, assinatura)
         except Exception as erro:  # nunca deixa um lembrete estragar a app
-            print(f"Lembretes: {erro}")
+            self.erro_lembretes = f"{type(erro).__name__}: {erro}"
+            print(f"Lembretes: {self.erro_lembretes}")
+        else:
+            self.erro_lembretes = ""
 
     # ------------------------------------------------------------------
     # Spots: "3 novos" desde a última visita (versão 1.1, fase 1b)

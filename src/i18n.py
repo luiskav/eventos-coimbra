@@ -120,6 +120,12 @@ TEXTOS: dict[str, dict[str, str]] = {
                             "Exposições e feiras: no início e na véspera de terminarem."),
         "lembretes_negados": ("Sem autorização para notificações: ativa-as nas definições "
                               "do telemóvel para receberes os lembretes."),
+        "lembretes_testar": "Testar notificação",
+        "lembretes_teste_titulo": "My Own City",
+        "lembretes_teste_texto": "As notificações estão a funcionar.",
+        "lembretes_diagnostico": ("Autorização: {autorizado} · Lembretes agendados: "
+                                  "{pendentes}{erro}"),
+        "sim": "sim", "nao": "não",
         "lembretes_canal": "Lembretes dos favoritos",
         "lembretes_canal_desc": "Avisos antes dos eventos que guardaste",
         "seguir_spot": "Seguir spot", "a_seguir_spot": "A seguir",
@@ -205,6 +211,11 @@ TEXTOS: dict[str, dict[str, str]] = {
                             "before they end."),
         "lembretes_negados": ("Notifications are not allowed: turn them on in your phone "
                               "settings to get reminders."),
+        "lembretes_testar": "Test notification",
+        "lembretes_teste_titulo": "My Own City",
+        "lembretes_teste_texto": "Notifications are working.",
+        "lembretes_diagnostico": "Allowed: {autorizado} · Scheduled reminders: {pendentes}{erro}",
+        "sim": "yes", "nao": "no",
         "lembretes_canal": "Reminders for saved events",
         "lembretes_canal_desc": "Alerts before the events you saved",
         "seguir_spot": "Follow spot", "a_seguir_spot": "Following",

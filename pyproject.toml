@@ -47,9 +47,13 @@ res_dir = "android/res"
 
 [tool.flet.android.permission]
 "android.permission.INTERNET" = true
-# os lembretes usam o modo inexato (podem chegar uns minutos depois): não é preciso
-# SCHEDULE_EXACT_ALARM. POST_NOTIFICATIONS, VIBRATE e RECEIVE_BOOT_COMPLETED são
-# acrescentados pela própria extensão.
+# lembretes (1.1): declarados aqui de forma explícita em vez de confiar na fusão de
+# manifestos das dependências da extensão. Sem POST_NOTIFICATIONS o Android 13+ recusa
+# as notificações sem mostrar o pedido. Os lembretes usam o modo inexato (podem chegar
+# uns minutos depois), por isso não é preciso SCHEDULE_EXACT_ALARM.
+"android.permission.POST_NOTIFICATIONS" = true
+"android.permission.VIBRATE" = true
+"android.permission.RECEIVE_BOOT_COMPLETED" = true
 
 [tool.ruff]
 line-length = 100
