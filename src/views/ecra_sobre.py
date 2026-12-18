@@ -55,10 +55,7 @@ def construir(app) -> ft.Control:
             ], spacing=2, expand=True),
             ft.Switch(value=app.lembretes_ligados, active_color=cfg.cor_destaque,
                       on_change=lambda e: app.pedir_mudar_lembretes(bool(e.control.value))),
-        ], spacing=12), ft.Row([
-            ft.TextButton(t("lembretes_testar"), icon=ft.Icons.NOTIFICATIONS_OUTLINED,
-                          on_click=lambda e: app.pedir_teste_lembretes()),
-        ], alignment=ft.MainAxisAlignment.END)]))
+        ], spacing=12)]))
 
     ligacoes: list[ft.Control] = []
     # formulário, se existir; senão, email
