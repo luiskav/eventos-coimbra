@@ -4,6 +4,7 @@ O Claude pode enganar-se: uma data mal lida, um campo inventado, um URL relativo
 Tudo o que entra no Supabase passa primeiro por aqui.
 """
 
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urljoin
@@ -92,6 +93,29 @@ class EventoExtraido(BaseModel):
         return self.model_copy(update={"url": url, "imagem": imagem})
 
 
+# Rede de segurança para eventos fora do concelho que o modelo extraiu apesar da regra
+# (ex.: exposição do CAPC em Reiquiavique, com a descrição "Não se realiza no concelho").
+_FORA_NA_DESCRICAO = re.compile(
+    r"n[aã]o se realiza (?:no concelho|em coimbra)|fora do concelho|fora de coimbra",
+    re.IGNORECASE)
+_PAISES = {
+    "iceland", "islândia", "islandia", "spain", "espanha", "españa", "france", "frança",
+    "franca", "italy", "itália", "italia", "germany", "alemanha", "united kingdom", "uk",
+    "reino unido", "england", "inglaterra", "brazil", "brasil", "usa", "eua",
+    "estados unidos", "netherlands", "holanda", "países baixos", "belgium", "bélgica",
+    "switzerland", "suíça", "luxembourg", "luxemburgo", "ireland", "irlanda",
+}
+
+
+def fora_do_concelho(ev: "EventoExtraido") -> bool:
+    """True se a descrição diz que o evento não é no concelho, ou se o local termina
+    no nome de outro país (ex.: "Marshallhúsið, Reykjavík, Iceland")."""
+    if _FORA_NA_DESCRICAO.search(ev.descricao or ""):
+        return True
+    ultimo = (ev.local or "").rsplit(",", 1)[-1].strip().lower()
+    return ultimo in _PAISES
+
+
 def validar_eventos(
     brutos: list[dict], base_url: str, agora: datetime | None = None
 ) -> tuple[list[EventoExtraido], list[str]]:
@@ -105,7 +129,9 @@ def validar_eventos(
             rejeitados.append(f"{bruto.get('titulo', '?')}: {str(erro).splitlines()[0]}")
             continue
         fim = ev.fim or ev.inicio
-        if ev.permanente:
+        if fora_do_concelho(ev):
+            rejeitados.append(f"{ev.titulo}: fora do concelho")
+        elif ev.permanente:
             validos.append(ev)  # sem data de fim: continua a decorrer
         elif fim < agora - timedelta(days=1):
             rejeitados.append(f"{ev.titulo}: já passou")
