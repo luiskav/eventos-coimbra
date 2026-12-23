@@ -258,6 +258,8 @@ def _validar_e_gravar(resultado, registo: dict, base_url: str, agora: datetime, 
             link_padrao=fonte.get("link_padrao") or "")
         for linha in getattr(armazem, "repetidos", []):
             print(f"  repetido — {linha}")
+        for linha in getattr(armazem, "recusados", []):
+            print(f"  recusado pela base de dados — {linha}")
     return registo
 
 
