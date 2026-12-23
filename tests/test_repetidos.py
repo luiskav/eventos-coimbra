@@ -246,3 +246,25 @@ def test_sugestao_aprovada_corrige_o_evento_e_protege_o():
     assert not [p for p in pedidos if p.method == "POST"]
     patch2 = json.loads(next(p for p in pedidos if p.method == "PATCH").content)
     assert patch2 == {"imagem": "https://x/capa.jpg"}           # só o que faltava
+
+
+def test_armazem_salta_so_a_linha_recusada():
+    """Uma linha recusada pela base de dados (ex.: categoria ainda não aceite) não
+    pode fazer perder os outros eventos da mesma fonte."""
+    def responder(pedido: httpx.Request):
+        if pedido.method == "GET":
+            return httpx.Response(200, json=[])
+        linhas = json.loads(pedido.content)
+        if any(linha["categoria"] == "gastronomia" for linha in linhas):
+            return httpx.Response(400, json={"code": "23514"})
+        return httpx.Response(201)
+
+    armazem = Armazem("https://p.supabase.co", "service", httpx.MockTransport(responder))
+    eventos, _ = validar_eventos(
+        [{"titulo": "Mesa de Ano Novo", "inicio": "2026-11-30T10:00:00",
+          "local": "Mercado D. Pedro V", "categoria": "gastronomia", "url": "https://a"},
+         {"titulo": "Capitão Fausto", "inicio": "2026-11-30T21:30:00",
+          "local": "Convento São Francisco", "categoria": "musica", "url": "https://b"}],
+        "", AGORA)
+    assert armazem.gravar_eventos(5, eventos) == 1
+    assert len(armazem.recusados) == 1 and "Mesa de Ano Novo" in armazem.recusados[0]

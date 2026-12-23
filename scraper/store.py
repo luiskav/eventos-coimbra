@@ -112,6 +112,7 @@ class Armazem:
         Os repetidos ficam em self.repetidos, para o resumo da execução.
         """
         self.repetidos: list[str] = []
+        self.recusados: list[str] = []  # linhas que a base de dados não aceitou
         if not eventos:
             return 0
         linhas = {}
@@ -160,13 +161,34 @@ class Armazem:
         com_imagem = [linha for linha in a_gravar if linha.get("imagem")]
         sem_imagem = [{k: v for k, v in linha.items() if k != "imagem"}
                       for linha in a_gravar if not linha.get("imagem")]
+        recusadas = set()
         for lote in (com_imagem, sem_imagem):
             if lote:
-                self._verificar(self.cliente.post(
-                    "/events", params={"on_conflict": "chave"}, json=lote,
-                    headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-                ))
-        return len({linha["chave"] for linha in a_gravar} - existentes)
+                recusadas |= self._gravar_lote(lote)
+        return len({linha["chave"] for linha in a_gravar} - existentes - recusadas)
+
+    def _gravar_lote(self, lote: list[dict]) -> set[str]:
+        """Grava o lote de uma vez; se a base de dados recusar (HTTP 400, ex.: uma
+        categoria que a tabela ainda não aceita), grava linha a linha e salta só as
+        recusadas, em vez de perder a fonte inteira. Devolve as chaves recusadas."""
+        def enviar(linhas):
+            return self.cliente.post(
+                "/events", params={"on_conflict": "chave"}, json=linhas,
+                headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+        resposta = enviar(lote)
+        if resposta.status_code != 400 or len(lote) == 1:
+            self._verificar(resposta)
+            return set()
+        recusadas = set()
+        for linha in lote:
+            r = enviar([linha])
+            if r.status_code == 400:
+                recusadas.add(linha["chave"])
+                self.recusados.append(f"{linha['titulo']}: {r.text[:160]}")
+            else:
+                self._verificar(r)
+        return recusadas
 
     def _completar(self, existente: dict, linha: dict) -> None:
         extra = repetidos.complemento(existente, linha)
