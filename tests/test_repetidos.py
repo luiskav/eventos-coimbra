@@ -268,3 +268,16 @@ def test_armazem_salta_so_a_linha_recusada():
         "", AGORA)
     assert armazem.gravar_eventos(5, eventos) == 1
     assert len(armazem.recusados) == 1 and "Mesa de Ano Novo" in armazem.recusados[0]
+
+
+def test_fontes_vazias_ha_7_dias():
+    linhas = ([{"source_id": 397, "encontrados": 0}] * 7          # nunca trouxe nada
+              + [{"source_id": 3, "encontrados": 0}] * 6 + [{"source_id": 3, "encontrados": 4}]
+              + [{"source_id": 205, "encontrados": 0}] * 2)        # poucas execuções
+
+    def responder(pedido: httpx.Request):
+        assert pedido.url.path.endswith("/scrape_runs")
+        return httpx.Response(200, json=linhas)
+
+    armazem = Armazem("https://p.supabase.co", "service", httpx.MockTransport(responder))
+    assert armazem.fontes_vazias() == [397]

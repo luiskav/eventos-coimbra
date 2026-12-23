@@ -47,7 +47,7 @@ fontes:
     url: https://www.uc.pt/cultura/orphika/eventos-2024/
     categoria: musica
     seletor: ""
-    ativa: true
+    ativa: false  # desligada a 23 dez 2026: o site da UC devolve 403 desde 19 dez (os eventos entram pela tarefa de Música e pela Agenda Coimbra)
     nota: >-
       Guarda só os eventos em "Próximos" e "A decorrer" (ignora "Anteriormente").
       O link de cada evento é a sua página própria em uc.pt/cultura/orphika/eventos-2026/...
@@ -288,7 +288,7 @@ fontes:
       estão em "Sessão" (ex.: "12 dez 2026 22:00") e o preço em "Preços". O url do evento
       é o [link: ...] do cabeçalho do bloco e a imagem é a [imagem: ...] do cabeçalho.
       Só eventos em Coimbra.
-    ativa: true
+    ativa: false  # desligada a 23 dez 2026: desde 11 dez nunca trouxe eventos (as páginas da BOL parecem carregar data e preço por JavaScript)
 
   # BOL – TAGV: a programação também está no site do TAGV (fonte "tagv"); a BOL junta o
   # preço, o link de compra e o cartaz. Os repetidos juntam-se num só evento.
@@ -303,7 +303,7 @@ fontes:
       estão em "Sessão" e o preço em "Preços". O url do evento é o [link: ...] do
       cabeçalho do bloco e a imagem é a [imagem: ...] do cabeçalho. Ignora passes e
       cartões-oferta. O local é "Teatro Académico de Gil Vicente (TAGV)".
-    ativa: true
+    ativa: false  # desligada a 23 dez 2026: desde 11 dez nunca trouxe eventos (as páginas da BOL parecem carregar data e preço por JavaScript)
 
   # Sugestões do público: respostas do Google Form "Sugerir um evento" (ideia 1 do Palcus).
   # Só entram as linhas com "sim" na coluna Publicar (escreves tu, depois de rever).

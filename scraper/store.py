@@ -243,6 +243,20 @@ class Armazem:
             json={"imagem": imagem}, headers={"Prefer": "return=minimal"},
         ))
 
+    def fontes_vazias(self, dias: int = 7, minimo: int = 5) -> list[int]:
+        """source_id das fontes que, nos últimos `dias`, correram pelo menos `minimo`
+        vezes e nunca encontraram um evento (ou só deram erro)."""
+        desde = (datetime.now(UTC) - timedelta(days=dias)).isoformat()
+        linhas = self._verificar(self.cliente.get(
+            "/scrape_runs", params={"select": "source_id,encontrados",
+                                    "inicio": f"gte.{desde}"})).json()
+        execucoes, com_eventos = {}, set()
+        for linha in linhas:
+            execucoes[linha["source_id"]] = execucoes.get(linha["source_id"], 0) + 1
+            if (linha.get("encontrados") or 0) > 0:
+                com_eventos.add(linha["source_id"])
+        return sorted(f for f, n in execucoes.items() if n >= minimo and f not in com_eventos)
+
     def registar_execucao(self, registo: dict) -> None:
         self._verificar(self.cliente.post(
             "/scrape_runs", json=[registo], headers={"Prefer": "return=minimal"},
