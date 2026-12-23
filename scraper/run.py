@@ -348,8 +348,24 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as erro:  # nunca faz falhar a execução
                 print(f"[imagens] ERRO: {erro}")
             _subcategorias(armazem)
+            if not args.fonte:
+                _avisar_fontes_vazias(armazem, fontes)
 
     return 1 if falhas == len(fontes) else 0
+
+
+def _avisar_fontes_vazias(armazem, fontes: list[dict]) -> None:
+    """Fontes que há 7 dias não trazem nenhum evento (ex.: a página mudou ou carrega
+    por JavaScript). Aparecem no registo e como aviso no resumo da execução no GitHub."""
+    try:
+        ids = {armazem.garantir_fonte(f): f["nome"] for f in fontes}
+        vazias = [ids[i] for i in armazem.fontes_vazias() if i in ids]
+    except Exception as erro:  # nunca faz falhar a execução
+        print(f"[fontes vazias] ERRO: {erro}")
+        return
+    for nome in vazias:
+        print(f"AVISO: fonte vazia há 7 dias — {nome}")
+        print(f"::warning title=Fonte vazia há 7 dias::{nome}")
 
 
 def _subcategorias(armazem) -> None:
